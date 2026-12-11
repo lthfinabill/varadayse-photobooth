@@ -41,12 +41,18 @@ export function useSiteMetadata() {
     const fetchMetadata = async () => {
       const { data } = await supabase
         .from('app_settings')
-        .select('value')
-        .eq('key', 'site_metadata')
+        .select('site_title, favicon_url, meta_description, meta_keywords, og_image_url')
+        .eq('id', 1)
         .single();
 
-      if (data?.value) {
-        applyMetadataToDOM(data.value as SiteMetadata);
+      if (data) {
+        applyMetadataToDOM({
+          siteTitle: data.site_title,
+          faviconUrl: data.favicon_url,
+          metaDescription: data.meta_description,
+          metaKeywords: data.meta_keywords,
+          ogImageUrl: data.og_image_url,
+        });
       }
     };
 
