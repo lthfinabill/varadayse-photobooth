@@ -1,0 +1,89 @@
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { CapturedSnap } from '../types/booth';
+
+export async function persistSessionAndUpload(params: {
+  snaps: CapturedSnap[];
+  frameId: string;
+  filterSlug: string;
+  livePhotoEnabled: boolean;
+  framedBlob: Blob;
+  gifBlob: Blob;
+  liveZipBlob: Blob;
+}) {
+  const baseUrl = import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin;
+
+  if (!isSupabaseConfigured) {
+    const localId = crypto.randomUUID();
+    const localToken = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+    return {
+      sessionId: localId,
+      sessionCode: `VRD-${localId.slice(0, 6).toUpperCase()}`,
+      accessToken: localToken,
+      galleryUrl: `${baseUrl}/gallery/${localToken}`,
+      expiresAt: new Date(Date.now() + 7 * 86400 * 1000).toISOString(),
+    };
+  }
+
+  const exportsManifest = [
+    {
+      key: 'framed',
+      bucket: 'session-strips',
+      fileName: 'framed_strip.png',
+      exportType: 'PHOTO_STRIP',
+      mimeType: 'image/png',
+    },
+    {
+      key: 'gif',
+      bucket: 'session-gifs',
+      fileName: 'animated.gif',
+      exportType: 'GIF',
+      mimeType: 'image/gif',
+    },
+    {
+      key: 'liveZip',
+      bucket: 'session-live-photos',
+      fileName: 'apple_live_photo.zip',
+      exportType: 'LIVE_PHOTO_BUNDLE',
+      mimeType: 'application/zip',
+    },
+  ];
+
+  const { data, error } = await supabase.functions.invoke('create-session', {
+    body: {
+      frameId: params.frameId.startsWith('default-') ? null : params.frameId,
+      filterSlug: params.filterSlug,
+      livePhotoEnabled: params.livePhotoEnabled,
+      exportsManifest,
+    },
+  });
+
+  if (error || !data?.session) {
+    throw new Error(error?.message || 'Gagal membuat sesi Supabase.');
+  }
+
+  const { session, signedUploads } = data;
+
+  const uploadWithToken = async (
+    target: { bucket: string; path: string; token: string },
+    fileBlob: Blob,
+    contentType: string
+  ) => {
+    await supabase.storage
+      .from(target.bucket)
+      .uploadToSignedUrl(target.path, target.token, fileBlob, { contentType });
+  };
+
+  await Promise.all([
+    uploadWithToken(signedUploads.framed, params.framedBlob, 'image/png'),
+    uploadWithToken(signedUploads.gif, params.gifBlob, 'image/gif'),
+    uploadWithToken(signedUploads.liveZip, params.liveZipBlob, 'application/zip'),
+  ]);
+
+  return {
+    sessionId: session.id,
+    sessionCode: session.session_code,
+    accessToken: session.access_token,
+    galleryUrl: `${baseUrl}/gallery/${session.access_token}`,
+    expiresAt: session.expires_at,
+  };
+}

@@ -1,0 +1,46 @@
+import React from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
+import { BoothProvider } from './contexts/BoothContext';
+import { ProtectedAdminRoute } from './components/common/ProtectedAdminRoute';
+import { SmoothScrollManager } from './components/common/SmoothScrollManager';
+import { HomePage } from './pages/HomePage';
+import { CapturePage } from './pages/CapturePage';
+import { ReviewPage } from './pages/ReviewPage';
+import { EditorPage } from './pages/EditorPage';
+import { FinalResultPage } from './pages/FinalResultPage';
+import { SharedGalleryPage } from './pages/SharedGalleryPage';
+import { AdminLoginPage } from './pages/AdminLoginPage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
+
+export const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <BoothProvider>
+        <BrowserRouter>
+          <SmoothScrollManager />
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/capture" element={<CapturePage />} />
+            <Route path="/review" element={<ReviewPage />} />
+            <Route path="/editor" element={<EditorPage />} />
+            <Route path="/result/:sessionId" element={<FinalResultPage />} />
+            <Route path="/gallery/:token" element={<SharedGalleryPage />} />
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedAdminRoute>
+                  <AdminDashboardPage />
+                </ProtectedAdminRoute>
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </BoothProvider>
+    </AuthProvider>
+  );
+};
+
+export default App;

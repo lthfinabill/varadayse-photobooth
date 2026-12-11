@@ -1,0 +1,199 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  DEFAULT_FILTERS,
+  DEFAULT_FRAMES,
+  DEFAULT_SETTINGS,
+  DEFAULT_STICKERS,
+} from '../config/defaultAssets';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  AppSettingsConfig,
+  CapturedSnap,
+  FilterConfig,
+  FrameAsset,
+  PlacedSticker,
+  SavedSessionResult,
+  SlotTransform,
+  StickerAsset,
+} from '../types/booth';
+
+interface BoothContextValue {
+  snaps: CapturedSnap[];
+  setSnapAtSlot: (snap: CapturedSnap) => void;
+  retakeTargetSlot: number | null;
+  setRetakeTargetSlot: (slot: number | null) => void;
+  frames: FrameAsset[];
+  stickers: StickerAsset[];
+  filters: FilterConfig[];
+  settings: AppSettingsConfig;
+  selectedFrame: FrameAsset;
+  setSelectedFrame: (frame: FrameAsset) => void;
+  selectedFilter: FilterConfig;
+  setSelectedFilter: (filter: FilterConfig) => void;
+  livePhotoEnabled: boolean;
+  setLivePhotoEnabled: (enabled: boolean) => void;
+  slotTransforms: Record<number, SlotTransform>;
+  updateSlotTransform: (slotIndex: number, partial: Partial<SlotTransform>) => void;
+  placedStickers: PlacedSticker[];
+  setPlacedStickers: (next: PlacedSticker[]) => void;
+  undoEditor: () => void;
+  redoEditor: () => void;
+  resetEditor: () => void;
+  resetSession: () => void;
+  savedSessionResult: SavedSessionResult | null;
+  setSavedSessionResult: (res: SavedSessionResult | null) => void;
+}
+
+const BoothContext = createContext<BoothContextValue | null>(null);
+
+export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [snaps, setSnaps] = useState<CapturedSnap[]>([]);
+  const [retakeTargetSlot, setRetakeTargetSlot] = useState<number | null>(null);
+
+  const [frames, setFrames] = useState<FrameAsset[]>(DEFAULT_FRAMES);
+  const [stickers, setStickers] = useState<StickerAsset[]>(DEFAULT_STICKERS);
+  const [filters, setFilters] = useState<FilterConfig[]>(DEFAULT_FILTERS);
+  const [settings, setSettings] = useState<AppSettingsConfig>(DEFAULT_SETTINGS);
+
+  const [selectedFrame, setSelectedFrame] = useState<FrameAsset>(DEFAULT_FRAMES[0]);
+  const [selectedFilter, setSelectedFilter] = useState<FilterConfig>(DEFAULT_FILTERS[0]);
+  const [livePhotoEnabled, setLivePhotoEnabled] = useState<boolean>(true);
+
+  const [slotTransforms, setSlotTransforms] = useState<Record<number, SlotTransform>>({});
+  const [placedStickers, setPlacedStickersState] = useState<PlacedSticker[]>([]);
+  const [historyPast, setHistoryPast] = useState<PlacedSticker[][]>([]);
+  const [historyFuture, setHistoryFuture] = useState<PlacedSticker[][]>([]);
+
+  const [savedSessionResult, setSavedSessionResult] = useState<SavedSessionResult | null>(null);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+
+    async function loadRemoteConfig() {
+      const [{ data: remoteFrames }, { data: remoteStickers }, { data: remoteFilters }, { data: remoteSettings }] =
+        await Promise.all([
+          supabase.from('frames').select('*, frame_slots(*)').eq('is_active', true).order('sort_order'),
+          supabase.from('stickers').select('*').eq('is_active', true).order('sort_order'),
+          supabase.from('filters').select('*').eq('is_active', true).order('sort_order'),
+          supabase.from('app_settings').select('*').eq('id', 1).single(),
+        ]);
+
+      if (remoteFrames && remoteFrames.length > 0) {
+        const mapped: FrameAsset[] = remoteFrames.map((f: any) => ({
+          ...f,
+          slots: (f.frame_slots ?? []).sort((a: any, b: any) => a.slot_index - b.slot_index),
+        }));
+        setFrames(mapped);
+        setSelectedFrame(mapped[0]);
+      }
+      if (remoteStickers && remoteStickers.length > 0) setStickers(remoteStickers);
+      if (remoteFilters && remoteFilters.length > 0) {
+        setFilters(remoteFilters);
+        setSelectedFilter(remoteFilters[0]);
+      }
+      if (remoteSettings) setSettings(remoteSettings);
+    }
+
+    loadRemoteConfig();
+  }, []);
+
+  const setSnapAtSlot = useCallback((snap: CapturedSnap) => {
+    setSnaps((prev) => {
+      const withoutSame = prev.filter((item) => item.slotIndex !== snap.slotIndex);
+      return [...withoutSame, snap].sort((a, b) => a.slotIndex - b.slotIndex);
+    });
+  }, []);
+
+  const updateSlotTransform = useCallback((slotIndex: number, partial: Partial<SlotTransform>) => {
+    setSlotTransforms((prev) => {
+      const current = prev[slotIndex] ?? { zoom: 1, offsetX: 0, offsetY: 0 };
+      return { ...prev, [slotIndex]: { ...current, ...partial } };
+    });
+  }, []);
+
+  const setPlacedStickers = useCallback((next: PlacedSticker[]) => {
+    setPlacedStickersState((prev) => {
+      setHistoryPast((h) => [...h.slice(-20), prev]);
+      setHistoryFuture([]);
+      return next;
+    });
+  }, []);
+
+  const undoEditor = useCallback(() => {
+    setHistoryPast((past) => {
+      if (past.length === 0) return past;
+      const previous = past[past.length - 1];
+      setPlacedStickersState((current) => {
+        setHistoryFuture((f) => [current, ...f]);
+        return previous;
+      });
+      return past.slice(0, -1);
+    });
+  }, []);
+
+  const redoEditor = useCallback(() => {
+    setHistoryFuture((future) => {
+      if (future.length === 0) return future;
+      const next = future[0];
+      setPlacedStickersState((current) => {
+        setHistoryPast((p) => [...p, current]);
+        return next;
+      });
+      return future.slice(1);
+    });
+  }, []);
+
+  const resetEditor = useCallback(() => {
+    setSlotTransforms({});
+    setPlacedStickersState([]);
+    setHistoryPast([]);
+    setHistoryFuture([]);
+    setSelectedFilter(filters[0] ?? DEFAULT_FILTERS[0]);
+  }, [filters]);
+
+  const resetSession = useCallback(() => {
+    setSnaps([]);
+    setRetakeTargetSlot(null);
+    setSavedSessionResult(null);
+    resetEditor();
+  }, [resetEditor]);
+
+  return (
+    <BoothContext.Provider
+      value={{
+        snaps,
+        setSnapAtSlot,
+        retakeTargetSlot,
+        setRetakeTargetSlot,
+        frames,
+        stickers,
+        filters,
+        settings,
+        selectedFrame,
+        setSelectedFrame,
+        selectedFilter,
+        setSelectedFilter,
+        livePhotoEnabled,
+        setLivePhotoEnabled,
+        slotTransforms,
+        updateSlotTransform,
+        placedStickers,
+        setPlacedStickers,
+        undoEditor,
+        redoEditor,
+        resetEditor,
+        resetSession,
+        savedSessionResult,
+        setSavedSessionResult,
+      }}
+    >
+      {children}
+    </BoothContext.Provider>
+  );
+};
+
+export function useBooth() {
+  const ctx = useContext(BoothContext);
+  if (!ctx) throw new Error('useBooth must be used inside BoothProvider');
+  return ctx;
+}
