@@ -4,7 +4,7 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth; auto;
+    scroll-behavior: auto; bisa pake "smooth;"
   }
 
   html,
