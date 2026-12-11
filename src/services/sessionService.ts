@@ -1,6 +1,8 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { CapturedSnap } from '../types/booth';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function persistSessionAndUpload(params: {
   snaps: CapturedSnap[];
   frameId: string;
@@ -48,9 +50,11 @@ export async function persistSessionAndUpload(params: {
     },
   ];
 
+  const validFrameUuid = UUID_REGEX.test(params.frameId) ? params.frameId : null;
+
   const { data, error } = await supabase.functions.invoke('create-session', {
     body: {
-      frameId: params.frameId.startsWith('default-') ? null : params.frameId,
+      frameId: validFrameUuid,
       filterSlug: params.filterSlug,
       livePhotoEnabled: params.livePhotoEnabled,
       exportsManifest,

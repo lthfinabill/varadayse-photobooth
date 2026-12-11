@@ -5,6 +5,9 @@ import { CapturedSnap } from '../types/booth';
 export function injectAppleContentIdentifierIntoJpeg(jpegDataUrl: string, contentUuid: string): string {
   try {
     const exifObj = piexif.load(jpegDataUrl);
+    if (!exifObj.Exif) {
+      exifObj.Exif = {};
+    }
     const appleMakerNote = `Apple iOS\0\0\x01MM\0\x01\0\x11\0\x02\0\0\0${String.fromCharCode(
       contentUuid.length + 1
     )}\0\0\0\x1a${contentUuid}\0`;

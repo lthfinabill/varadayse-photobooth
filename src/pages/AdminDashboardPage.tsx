@@ -1,7 +1,16 @@
 import React, { useEffect, useState } from 'react';
+import { RefreshCw, Check, Sliders } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
 import { useAuth } from '../contexts/AuthContext';
+import { useBooth } from '../contexts/BoothContext';
+import {
+  DEFAULT_4R_SLOTS,
+  GITHUB_ASSET_CONFIG,
+  clearAssetsCache,
+  loadResolvedBoothAssets,
+  syncGitHubAssetsToSupabase,
+} from '../services/githubAssetService';
 
 type AdminTab =
   | 'overview'
@@ -14,6 +23,7 @@ type AdminTab =
 
 export const AdminDashboardPage: React.FC = () => {
   const { user, role, signOut } = useAuth();
+  const { refreshAssets } = useBooth();
   const [tab, setTab] = useState<AdminTab>('overview');
   const [stats, setStats] = useState({ totalSessions: 0, totalPhotos: 0, totalExports: 0 });
   const [frames, setFrames] = useState<any[]>([]);
@@ -23,11 +33,21 @@ export const AdminDashboardPage: React.FC = () => {
   const [filters, setFilters] = useState<any[]>([]);
   const [settings, setSettings] = useState<any>(null);
   const [admins, setAdmins] = useState<any[]>([]);
+  const [syncingGithub, setSyncingGithub] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const isOwner = role === 'OWNER';
   const isOwnerOrAdmin = role === 'OWNER' || role === 'ADMIN';
 
-  const loadDashboardData = async () => {
+  const loadDashboardData = async (autoSyncGithub = false) => {
+    if (autoSyncGithub && GITHUB_ASSET_CONFIG.owner) {
+      try {
+        await syncGitHubAssetsToSupabase();
+      } catch {
+        // Tetap muat data walau rate-limit GitHub sementara
+      }
+    }
+
     const [{ count: sCount }, { count: pCount }, { count: eCount }] = await Promise.all([
       supabase.from('sessions').select('*', { count: 'exact', head: true }),
       supabase.from('session_photos').select('*', { count: 'exact', head: true }),
@@ -39,12 +59,15 @@ export const AdminDashboardPage: React.FC = () => {
       totalExports: eCount ?? 0,
     });
 
-    const { data: fData } = await supabase.from('frames').select('*').order('sort_order');
-    setFrames(fData ?? []);
-    if (fData?.[0] && !selectedFrameId) setSelectedFrameId(fData[0].id);
-
-    const { data: stData } = await supabase.from('stickers').select('*').order('sort_order');
-    setStickers(stData ?? []);
+    const resolved = await loadResolvedBoothAssets({
+      includeInactive: true,
+      forceRefresh: true,
+    });
+    setFrames(resolved.frames);
+    if (resolved.frames[0] && !selectedFrameId) {
+      setSelectedFrameId(resolved.frames[0].id);
+    }
+    setStickers(resolved.stickers);
 
     const { data: fltData } = await supabase.from('filters').select('*').order('sort_order');
     setFilters(fltData ?? []);
@@ -59,18 +82,98 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   useEffect(() => {
-    loadDashboardData();
+    loadDashboardData(true);
   }, []);
 
   useEffect(() => {
     if (!selectedFrameId) return;
+    if (selectedFrameId.startsWith('default-') || selectedFrameId.startsWith('gh-frame-')) {
+      setSlots(DEFAULT_4R_SLOTS.map((s) => ({ ...s, frame_id: selectedFrameId })));
+      return;
+    }
     supabase
       .from('frame_slots')
       .select('*')
       .eq('frame_id', selectedFrameId)
       .order('slot_index')
-      .then(({ data }) => setSlots(data ?? []));
+      .then(({ data }) => {
+        if (data && data.length > 0) {
+          setSlots(data);
+        } else {
+          setSlots(DEFAULT_4R_SLOTS.map((s) => ({ ...s, frame_id: selectedFrameId })));
+        }
+      });
   }, [selectedFrameId]);
+
+  const handleManualSyncGithub = async () => {
+    setSyncingGithub(true);
+    setSyncNotice(null);
+    try {
+      const res = await syncGitHubAssetsToSupabase();
+      await loadDashboardData(false);
+      await refreshAssets();
+      setSyncNotice(
+        `Sinkronisasi selesai: ${res.framesFound} frame & ${res.stickersFound} sticker ditemukan di GitHub.`
+      );
+    } catch (err) {
+      setSyncNotice(`Gagal sinkronisasi: ${(err as Error).message}`);
+    } finally {
+      setSyncingGithub(false);
+    }
+  };
+
+  const handleSaveFrameEdit = async (frame: any) => {
+    const payload = {
+      name: frame.name,
+      category: frame.category || '4R Strip',
+      image_path: frame.github_path || frame.image_path || 'github',
+      image_url: frame.image_url,
+      canvas_width: frame.canvas_width || 1200,
+      canvas_height: frame.canvas_height || 1800,
+      slot_count: frame.slot_count || 4,
+      is_active: frame.is_active,
+      sort_order: Number(frame.sort_order) || 0,
+      source: frame.source || 'github',
+      github_path: frame.github_path || null,
+      github_sha: frame.github_sha || null,
+    };
+
+    if (frame.github_path) {
+      await supabase.from('frames').upsert(payload, { onConflict: 'github_path' });
+    } else if (!String(frame.id).startsWith('default-')) {
+      await supabase.from('frames').update(payload).eq('id', frame.id);
+    }
+
+    clearAssetsCache();
+    await loadDashboardData(false);
+    await refreshAssets();
+    alert(`Frame "${frame.name}" berhasil disimpan.`);
+  };
+
+  const handleSaveStickerEdit = async (sticker: any) => {
+    const payload = {
+      name: sticker.name,
+      category: sticker.category || 'Editorial',
+      image_path: sticker.github_path || sticker.image_path || 'github',
+      image_url: sticker.image_url,
+      is_active: sticker.is_active,
+      sort_order: Number(sticker.sort_order) || 0,
+      source: sticker.source || 'github',
+      github_path: sticker.github_path || null,
+      github_sha: sticker.github_sha || null,
+    };
+
+    if (sticker.github_path) {
+      await supabase.from('stickers').upsert(payload, { onConflict: 'github_path' });
+    } else if (!String(sticker.id).startsWith('st-')) {
+      await supabase.from('stickers').update(payload).eq('id', sticker.id);
+    }
+
+    clearAssetsCache();
+    await loadDashboardData(false);
+    await refreshAssets();
+    alert(`Sticker "${sticker.name}" berhasil disimpan.`);
+  };
 
   const handleUploadFrame = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -87,6 +190,7 @@ export const AdminDashboardPage: React.FC = () => {
         category: '4R Strip',
         image_path: path,
         image_url: pub.publicUrl,
+        source: 'supabase',
       })
       .select()
       .single();
@@ -98,7 +202,9 @@ export const AdminDashboardPage: React.FC = () => {
         { frame_id: newFrame.id, slot_index: 3, x_percent: 7.2, y_percent: 48.135, width_percent: 38.4, height_percent: 36.9449 },
         { frame_id: newFrame.id, slot_index: 4, x_percent: 54.6667, y_percent: 48.135, width_percent: 38.1333, height_percent: 36.9449 },
       ]);
-      loadDashboardData();
+      clearAssetsCache();
+      await loadDashboardData(false);
+      await refreshAssets();
     }
   };
 
@@ -115,26 +221,52 @@ export const AdminDashboardPage: React.FC = () => {
       category: 'Editorial',
       image_path: path,
       image_url: pub.publicUrl,
+      source: 'supabase',
     });
-    loadDashboardData();
+    clearAssetsCache();
+    await loadDashboardData(false);
+    await refreshAssets();
   };
 
   const handleSaveSlotConfig = async (slot: any) => {
     if (!isOwnerOrAdmin) return;
-    await supabase
-      .from('frame_slots')
-      .update({
-        x_percent: slot.x_percent,
-        y_percent: slot.y_percent,
-        width_percent: slot.width_percent,
-        height_percent: slot.height_percent,
-        default_zoom: slot.default_zoom,
-        offset_x: slot.offset_x,
-        offset_y: slot.offset_y,
-      })
-      .eq('id', slot.id);
+    if (String(slot.id).startsWith('slot-')) {
+      await supabase.from('frame_slots').upsert(
+        {
+          frame_id: selectedFrameId,
+          slot_index: slot.slot_index,
+          x_percent: slot.x_percent,
+          y_percent: slot.y_percent,
+          width_percent: slot.width_percent,
+          height_percent: slot.height_percent,
+          default_zoom: slot.default_zoom,
+          offset_x: slot.offset_x,
+          offset_y: slot.offset_y,
+        },
+        { onConflict: 'frame_id,slot_index' }
+      );
+    } else {
+      await supabase
+        .from('frame_slots')
+        .update({
+          x_percent: slot.x_percent,
+          y_percent: slot.y_percent,
+          width_percent: slot.width_percent,
+          height_percent: slot.height_percent,
+          default_zoom: slot.default_zoom,
+          offset_x: slot.offset_x,
+          offset_y: slot.offset_y,
+        })
+        .eq('id', slot.id);
+    }
+    clearAssetsCache();
+    await refreshAssets();
     alert(`Konfigurasi Slot #${slot.slot_index} tersimpan.`);
   };
+
+  const githubFolderLabel = GITHUB_ASSET_CONFIG.owner
+    ? `${GITHUB_ASSET_CONFIG.owner}/${GITHUB_ASSET_CONFIG.repo}/${GITHUB_ASSET_CONFIG.basePath}`
+    : `${GITHUB_ASSET_CONFIG.repo}/${GITHUB_ASSET_CONFIG.basePath} (set VITE_GITHUB_OWNER di Vercel)`;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#E9ECE9] text-[#101014]">
@@ -199,23 +331,104 @@ export const AdminDashboardPage: React.FC = () => {
 
         {tab === 'frames' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between bg-[#D9D9D9] p-4">
-              <span className="font-bold text-sm">Upload Frame PNG Transparan</span>
-              <input type="file" accept="image/png" onChange={handleUploadFrame} />
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#D9D9D9] p-4 border-2 border-[#3D3D3F]">
+              <div>
+                <div className="font-bold text-sm">Auto-Sync GitHub Folder & Upload Frame</div>
+                <div className="text-[11px] text-[#3D3D3F]">
+                  Folder GitHub: <strong>{githubFolderLabel}/frame</strong>
+                </div>
+                {syncNotice && (
+                  <div className="text-[11px] font-semibold text-[#4D674F] mt-1">{syncNotice}</div>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={handleManualSyncGithub}
+                  disabled={syncingGithub}
+                  className="btn-pop bg-[#194765] text-[#E9ECE9] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncingGithub ? 'animate-spin' : ''}`} />
+                  <span>{syncingGithub ? 'Syncing...' : 'Sync GitHub'}</span>
+                </button>
+                <input type="file" accept="image/png" onChange={handleUploadFrame} className="text-xs" />
+              </div>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {frames.map((f) => (
-                <div key={f.id} className="bg-[#D9D9D9] p-3 border-2 border-[#3D3D3F]">
-                  <img src={f.image_url} alt={f.name} className="h-44 mx-auto object-contain" />
-                  <div className="mt-2 font-bold text-xs">{f.name}</div>
-                  <div className="flex justify-between items-center mt-2">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              {frames.map((f, idx) => (
+                <div key={f.id} className="bg-[#D9D9D9] p-3 border-2 border-[#3D3D3F] flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-[#3D3D3F] text-[#E9ECE9]">
+                        {f.source || 'github'}
+                      </span>
+                      <span className="text-[10px] text-[#3D3D3F]">#{f.sort_order ?? idx + 1}</span>
+                    </div>
+                    <img src={f.image_url} alt={f.name} className="h-44 mx-auto object-contain bg-[#E9ECE9]/60 w-full p-1" />
+
+                    <div className="mt-2 space-y-1.5 text-xs">
+                      <input
+                        type="text"
+                        value={f.name}
+                        onChange={(e) => {
+                          const copy = [...frames];
+                          copy[idx] = { ...f, name: e.target.value };
+                          setFrames(copy);
+                        }}
+                        placeholder="Nama Frame"
+                        className="w-full bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] font-bold text-xs"
+                      />
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <input
+                          type="text"
+                          value={f.category || '4R Strip'}
+                          onChange={(e) => {
+                            const copy = [...frames];
+                            copy[idx] = { ...f, category: e.target.value };
+                            setFrames(copy);
+                          }}
+                          placeholder="Kategori"
+                          className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
+                        />
+                        <input
+                          type="number"
+                          value={f.sort_order ?? idx + 1}
+                          onChange={(e) => {
+                            const copy = [...frames];
+                            copy[idx] = { ...f, sort_order: parseInt(e.target.value, 10) || 0 };
+                            setFrames(copy);
+                          }}
+                          placeholder="Urutan"
+                          title="Urutan Tampil"
+                          className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap justify-between items-center gap-1.5 mt-3 pt-2 border-t border-[#3D3D3F]/20">
+                    <button
+                      onClick={() => handleSaveFrameEdit(f)}
+                      className="btn-pop px-2 py-1 text-[11px] font-bold bg-[#194765] text-[#E9ECE9] inline-flex items-center gap-1"
+                    >
+                      <Check className="w-3 h-3" />
+                      <span>Simpan</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSelectedFrameId(f.id);
+                        setTab('camera_slots');
+                      }}
+                      title="Atur Posisi Slot Foto"
+                      className="btn-pop px-2 py-1 text-[11px] font-bold bg-[#382F29] text-[#E9ECE9] inline-flex items-center gap-1"
+                    >
+                      <Sliders className="w-3 h-3" />
+                      <span>Slot</span>
+                    </button>
                     <button
                       onClick={async () => {
-                        await supabase
-                          .from('frames')
-                          .update({ is_active: !f.is_active })
-                          .eq('id', f.id);
-                        loadDashboardData();
+                        const updated = { ...f, is_active: !f.is_active };
+                        await handleSaveFrameEdit(updated);
                       }}
                       className={`btn-pop px-2 py-1 text-[11px] font-bold text-[#E9ECE9] ${
                         f.is_active ? 'bg-[#4D674F]' : 'bg-[#3D3D3F]'
@@ -223,11 +436,13 @@ export const AdminDashboardPage: React.FC = () => {
                     >
                       {f.is_active ? 'Aktif' : 'Nonaktif'}
                     </button>
-                    {isOwnerOrAdmin && (
+                    {isOwnerOrAdmin && f.source !== 'github' && !String(f.id).startsWith('default-') && (
                       <button
                         onClick={async () => {
                           await supabase.from('frames').delete().eq('id', f.id);
-                          loadDashboardData();
+                          clearAssetsCache();
+                          await loadDashboardData(false);
+                          await refreshAssets();
                         }}
                         className="btn-pop px-2 py-1 text-[11px] bg-[#8B1232] text-[#E9ECE9]"
                       >
@@ -257,7 +472,7 @@ export const AdminDashboardPage: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {slots.map((slot, i) => (
-                <div key={slot.id} className="bg-[#D9D9D9] p-4 border-2 border-[#3D3D3F] space-y-2">
+                <div key={slot.id || slot.slot_index} className="bg-[#D9D9D9] p-4 border-2 border-[#3D3D3F] space-y-2">
                   <div className="font-bold text-sm">Slot Foto #{slot.slot_index}</div>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     {(['x_percent', 'y_percent', 'width_percent', 'height_percent', 'default_zoom'] as const).map(
@@ -295,23 +510,93 @@ export const AdminDashboardPage: React.FC = () => {
 
         {tab === 'stickers' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between bg-[#D9D9D9] p-4">
-              <span className="font-bold text-sm">Upload Sticker PNG Transparan</span>
-              <input type="file" accept="image/png" onChange={handleUploadSticker} />
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#D9D9D9] p-4 border-2 border-[#3D3D3F]">
+              <div>
+                <div className="font-bold text-sm">Auto-Sync GitHub Folder & Upload Sticker</div>
+                <div className="text-[11px] text-[#3D3D3F]">
+                  Folder GitHub: <strong>{githubFolderLabel}/sticker</strong>
+                </div>
+                {syncNotice && (
+                  <div className="text-[11px] font-semibold text-[#4D674F] mt-1">{syncNotice}</div>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={handleManualSyncGithub}
+                  disabled={syncingGithub}
+                  className="btn-pop bg-[#194765] text-[#E9ECE9] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncingGithub ? 'animate-spin' : ''}`} />
+                  <span>{syncingGithub ? 'Syncing...' : 'Sync GitHub'}</span>
+                </button>
+                <input type="file" accept="image/png" onChange={handleUploadSticker} className="text-xs" />
+              </div>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {stickers.map((st) => (
-                <div key={st.id} className="bg-[#D9D9D9] p-3 border-2 border-[#3D3D3F]">
-                  <img src={st.image_url} alt={st.name} className="h-32 mx-auto object-contain" />
-                  <div className="mt-2 font-bold text-xs">{st.name}</div>
-                  <div className="flex justify-between items-center mt-2">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              {stickers.map((st, idx) => (
+                <div key={st.id} className="bg-[#D9D9D9] p-3 border-2 border-[#3D3D3F] flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-[#3D3D3F] text-[#E9ECE9]">
+                        {st.source || 'github'}
+                      </span>
+                      <span className="text-[10px] text-[#3D3D3F]">#{st.sort_order ?? idx + 1}</span>
+                    </div>
+                    <img src={st.image_url} alt={st.name} className="h-32 mx-auto object-contain bg-[#E9ECE9]/60 w-full p-2" />
+
+                    <div className="mt-2 space-y-1.5 text-xs">
+                      <input
+                        type="text"
+                        value={st.name}
+                        onChange={(e) => {
+                          const copy = [...stickers];
+                          copy[idx] = { ...st, name: e.target.value };
+                          setStickers(copy);
+                        }}
+                        placeholder="Nama Sticker"
+                        className="w-full bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] font-bold text-xs"
+                      />
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <input
+                          type="text"
+                          value={st.category || 'Editorial'}
+                          onChange={(e) => {
+                            const copy = [...stickers];
+                            copy[idx] = { ...st, category: e.target.value };
+                            setStickers(copy);
+                          }}
+                          placeholder="Kategori"
+                          className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
+                        />
+                        <input
+                          type="number"
+                          value={st.sort_order ?? idx + 1}
+                          onChange={(e) => {
+                            const copy = [...stickers];
+                            copy[idx] = { ...st, sort_order: parseInt(e.target.value, 10) || 0 };
+                            setStickers(copy);
+                          }}
+                          placeholder="Urutan"
+                          title="Urutan Tampil"
+                          className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap justify-between items-center gap-1.5 mt-3 pt-2 border-t border-[#3D3D3F]/20">
+                    <button
+                      onClick={() => handleSaveStickerEdit(st)}
+                      className="btn-pop px-2 py-1 text-[11px] font-bold bg-[#194765] text-[#E9ECE9] inline-flex items-center gap-1"
+                    >
+                      <Check className="w-3 h-3" />
+                      <span>Simpan</span>
+                    </button>
                     <button
                       onClick={async () => {
-                        await supabase
-                          .from('stickers')
-                          .update({ is_active: !st.is_active })
-                          .eq('id', st.id);
-                        loadDashboardData();
+                        const updated = { ...st, is_active: !st.is_active };
+                        await handleSaveStickerEdit(updated);
                       }}
                       className={`btn-pop px-2 py-1 text-[11px] font-bold text-[#E9ECE9] ${
                         st.is_active ? 'bg-[#4D674F]' : 'bg-[#3D3D3F]'
@@ -319,11 +604,13 @@ export const AdminDashboardPage: React.FC = () => {
                     >
                       {st.is_active ? 'Aktif' : 'Nonaktif'}
                     </button>
-                    {isOwnerOrAdmin && (
+                    {isOwnerOrAdmin && st.source !== 'github' && !String(st.id).startsWith('st-') && (
                       <button
                         onClick={async () => {
                           await supabase.from('stickers').delete().eq('id', st.id);
-                          loadDashboardData();
+                          clearAssetsCache();
+                          await loadDashboardData(false);
+                          await refreshAssets();
                         }}
                         className="btn-pop px-2 py-1 text-[11px] bg-[#8B1232] text-[#E9ECE9]"
                       >
@@ -355,7 +642,7 @@ export const AdminDashboardPage: React.FC = () => {
                         .from('filters')
                         .update({ is_active: !flt.is_active })
                         .eq('id', flt.id);
-                      loadDashboardData();
+                      loadDashboardData(false);
                     }}
                     className={`btn-pop px-3 py-1 text-xs font-bold text-[#E9ECE9] ${
                       flt.is_active ? 'bg-[#4D674F]' : 'bg-[#3D3D3F]'

@@ -21,6 +21,10 @@ export interface FrameAsset {
   canvas_height: number;
   slot_count: number;
   is_active: boolean;
+  sort_order?: number;
+  source?: 'github' | 'supabase' | 'default';
+  github_path?: string | null;
+  github_sha?: string | null;
   slots: FrameSlotConfig[];
 }
 
@@ -30,6 +34,10 @@ export interface StickerAsset {
   category: string;
   image_url: string;
   is_active: boolean;
+  sort_order?: number;
+  source?: 'github' | 'supabase' | 'default';
+  github_path?: string | null;
+  github_sha?: string | null;
 }
 
 export interface FilterConfig {

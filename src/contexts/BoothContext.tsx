@@ -6,6 +6,7 @@ import {
   DEFAULT_STICKERS,
 } from '../config/defaultAssets';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { loadResolvedBoothAssets } from '../services/githubAssetService';
 import {
   AppSettingsConfig,
   CapturedSnap,
@@ -26,6 +27,7 @@ interface BoothContextValue {
   stickers: StickerAsset[];
   filters: FilterConfig[];
   settings: AppSettingsConfig;
+  refreshAssets: () => Promise<void>;
   selectedFrame: FrameAsset;
   setSelectedFrame: (frame: FrameAsset) => void;
   selectedFilter: FilterConfig;
@@ -66,27 +68,44 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [savedSessionResult, setSavedSessionResult] = useState<SavedSessionResult | null>(null);
 
+  const refreshAssets = useCallback(async () => {
+    const resolved = await loadResolvedBoothAssets({ forceRefresh: true });
+    if (resolved.frames.length > 0) {
+      setFrames(resolved.frames);
+      setSelectedFrame((prev) => {
+        const stillExists = resolved.frames.find((f) => f.id === prev.id || f.image_url === prev.image_url);
+        return stillExists || resolved.frames[0];
+      });
+    }
+    if (resolved.stickers.length > 0) {
+      setStickers(resolved.stickers);
+    }
+  }, []);
+
   useEffect(() => {
-    if (!isSupabaseConfigured) return;
+    let active = true;
 
-    async function loadRemoteConfig() {
-      const [{ data: remoteFrames }, { data: remoteStickers }, { data: remoteFilters }, { data: remoteSettings }] =
-        await Promise.all([
-          supabase.from('frames').select('*, frame_slots(*)').eq('is_active', true).order('sort_order'),
-          supabase.from('stickers').select('*').eq('is_active', true).order('sort_order'),
-          supabase.from('filters').select('*').eq('is_active', true).order('sort_order'),
-          supabase.from('app_settings').select('*').eq('id', 1).single(),
-        ]);
-
-      if (remoteFrames && remoteFrames.length > 0) {
-        const mapped: FrameAsset[] = remoteFrames.map((f: any) => ({
-          ...f,
-          slots: (f.frame_slots ?? []).sort((a: any, b: any) => a.slot_index - b.slot_index),
-        }));
-        setFrames(mapped);
-        setSelectedFrame(mapped[0]);
+    async function loadAllConfig() {
+      const resolved = await loadResolvedBoothAssets();
+      if (active) {
+        if (resolved.frames.length > 0) {
+          setFrames(resolved.frames);
+          setSelectedFrame(resolved.frames[0]);
+        }
+        if (resolved.stickers.length > 0) {
+          setStickers(resolved.stickers);
+        }
       }
-      if (remoteStickers && remoteStickers.length > 0) setStickers(remoteStickers);
+
+      if (!isSupabaseConfigured) return;
+
+      const [{ data: remoteFilters }, { data: remoteSettings }] = await Promise.all([
+        supabase.from('filters').select('*').eq('is_active', true).order('sort_order'),
+        supabase.from('app_settings').select('*').eq('id', 1).single(),
+      ]);
+
+      if (!active) return;
+
       if (remoteFilters && remoteFilters.length > 0) {
         setFilters(remoteFilters);
         setSelectedFilter(remoteFilters[0]);
@@ -94,7 +113,10 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (remoteSettings) setSettings(remoteSettings);
     }
 
-    loadRemoteConfig();
+    loadAllConfig();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const setSnapAtSlot = useCallback((snap: CapturedSnap) => {
@@ -169,6 +191,7 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         stickers,
         filters,
         settings,
+        refreshAssets,
         selectedFrame,
         setSelectedFrame,
         selectedFilter,
