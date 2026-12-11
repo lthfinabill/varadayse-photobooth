@@ -3,16 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VARADAY6E PHOTOBOOTH</title>
-    <link rel="manifest" href="/manifest.json" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    
+    <!-- Favicon Default (simpan file favicon.png / favicon.ico di folder public/) -->
+    <link id="dynamic-favicon" rel="icon" type="image/png" href="/favicon.png" />
+    <link id="dynamic-apple-icon" rel="apple-touch-icon" href="/favicon.png" />
+
+    <!-- Nama Web di Tab Browser & SEO Dasar -->
+    <title>VARADAY6E PHOTOBOOTH — Interactive Studio</title>
+    <meta name="description" content="Abadikan momen terbaikmu dengan pengalaman photobooth interaktif, frame eksklusif, dan fitur Live Photo dari VARADAY6E." />
+    <meta name="keywords" content="varadayse, varaday6e, photobooth, studio foto, live photo, photostrip" />
+
+    <!-- Open Graph (Preview saat link dibagikan di WhatsApp / Instagram / X) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="VARADAY6E PHOTOBOOTH — Interactive Studio" />
+    <meta property="og:description" content="Abadikan momen terbaikmu dengan pengalaman photobooth interaktif dan fitur Live Photo dari VARADAY6E." />
+    <meta property="og:image" content="/og-banner.png" />
   </head>
-  <body class="bg-[#E9ECE9] text-[#101014] antialiased font-sans">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
