@@ -48,6 +48,35 @@ interface BoothContextValue {
 
 const BoothContext = createContext<BoothContextValue | null>(null);
 
+function normalizeSessionResult(res: SavedSessionResult | null): SavedSessionResult | null {
+  if (!res) return null;
+
+  const raw = res as SavedSessionResult & {
+    shareToken?: string;
+    share_token?: string;
+    galleryToken?: string;
+    sessionId?: string;
+    id?: string;
+  };
+
+  const token =
+    raw.shareToken ||
+    raw.share_token ||
+    raw.galleryToken ||
+    raw.sessionId ||
+    raw.id ||
+    '';
+
+  const resolvedGalleryUrl =
+    raw.galleryUrl ||
+    (token && typeof window !== 'undefined' ? `${window.location.origin}/gallery/${token}` : undefined);
+
+  return {
+    ...res,
+    ...(resolvedGalleryUrl ? { galleryUrl: resolvedGalleryUrl } : {}),
+  };
+}
+
 export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [snaps, setSnaps] = useState<CapturedSnap[]>([]);
   const [retakeTargetSlot, setRetakeTargetSlot] = useState<number | null>(null);
@@ -66,7 +95,11 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [historyPast, setHistoryPast] = useState<PlacedSticker[][]>([]);
   const [historyFuture, setHistoryFuture] = useState<PlacedSticker[][]>([]);
 
-  const [savedSessionResult, setSavedSessionResult] = useState<SavedSessionResult | null>(null);
+  const [savedSessionResult, setSavedSessionResultState] = useState<SavedSessionResult | null>(null);
+
+  const setSavedSessionResult = useCallback((res: SavedSessionResult | null) => {
+    setSavedSessionResultState(normalizeSessionResult(res));
+  }, []);
 
   const refreshAssets = useCallback(async () => {
     const resolved = await loadResolvedBoothAssets({ forceRefresh: true });
@@ -176,7 +209,7 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const resetSession = useCallback(() => {
     setSnaps([]);
     setRetakeTargetSlot(null);
-    setSavedSessionResult(null);
+    setSavedSessionResultState(null);
     resetEditor();
   }, [resetEditor]);
 
