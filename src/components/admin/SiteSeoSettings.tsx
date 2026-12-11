@@ -83,40 +83,39 @@ export const SiteSeoSettings: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-4 border border-neutral-800 p-6 bg-neutral-900/60">
-      <h3 className="text-lg font-semibold tracking-wide">IDENTITAS WEB, FAVICON & SEO</h3>
+    <form
+      onSubmit={handleSave}
+      className="bg-[#D9D9D9] p-5 border-2 border-[#3D3D3F] space-y-3 text-xs text-[#101014]"
+    >
+      <h3 className="font-bold text-sm uppercase">Identitas Web, Favicon & SEO</h3>
 
       <div>
-        <label className="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
-          Nama Web (Judul Tab Browser)
-        </label>
+        <label className="block font-bold mb-1">Nama Web (Judul Tab Browser)</label>
         <input
           type="text"
           value={form.siteTitle}
           onChange={(e) => setForm({ ...form, siteTitle: e.target.value })}
-          className="w-full bg-neutral-950 border border-neutral-700 px-3 py-2 text-sm"
+          className="w-full bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
           placeholder="VARADAY6E PHOTOBOOTH — Interactive Studio"
           required
         />
       </div>
 
       <div>
-        <label className="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
-          Favicon (Upload PNG/ICO atau Tempel URL)
-        </label>
-        <div className="flex items-center gap-3">
+        <label className="block font-bold mb-1">Favicon (Upload PNG/ICO atau Tempel URL)</label>
+        <div className="flex items-center gap-2">
           <img
             src={form.faviconUrl}
             alt="Favicon Preview"
-            className="w-9 h-9 object-contain border border-neutral-700 bg-neutral-950 p-1"
+            className="w-9 h-9 object-contain border border-[#3D3D3F] bg-[#E9ECE9] p-1 shrink-0"
           />
           <input
             type="text"
             value={form.faviconUrl}
             onChange={(e) => setForm({ ...form, faviconUrl: e.target.value })}
-            className="flex-1 bg-neutral-950 border border-neutral-700 px-3 py-2 text-sm"
+            className="flex-1 bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
           />
-          <label className="cursor-pointer bg-neutral-800 hover:bg-neutral-700 px-3 py-2 text-xs">
+          <label className="btn-pop cursor-pointer bg-[#3D3D3F] hover:bg-[#101014] text-[#E9ECE9] px-3 py-2 text-xs font-bold shrink-0">
             {uploading ? 'Uploading...' : 'Upload File'}
             <input
               type="file"
@@ -129,43 +128,37 @@ export const SiteSeoSettings: React.FC = () => {
       </div>
 
       <div>
-        <label className="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
-          Deskripsi SEO (Meta Description)
-        </label>
+        <label className="block font-bold mb-1">Deskripsi SEO (Meta Description)</label>
         <textarea
           rows={3}
           value={form.metaDescription}
           onChange={(e) => setForm({ ...form, metaDescription: e.target.value })}
-          className="w-full bg-neutral-950 border border-neutral-700 px-3 py-2 text-sm"
+          className="w-full bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
           placeholder="Deskripsi singkat aplikasi yang muncul di hasil pencarian Google..."
         />
       </div>
 
       <div>
-        <label className="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
-          Kata Kunci SEO (Pisahkan dengan koma)
-        </label>
+        <label className="block font-bold mb-1">Kata Kunci SEO (Pisahkan dengan koma)</label>
         <input
           type="text"
           value={form.metaKeywords}
           onChange={(e) => setForm({ ...form, metaKeywords: e.target.value })}
-          className="w-full bg-neutral-950 border border-neutral-700 px-3 py-2 text-sm"
+          className="w-full bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
           placeholder="photobooth, varadayse, studio foto, live photo"
         />
       </div>
 
       <div>
-        <label className="block text-xs uppercase tracking-wider text-neutral-400 mb-1">
-          Banner Preview Link / Social Share (OG Image)
-        </label>
-        <div className="flex items-center gap-3">
+        <label className="block font-bold mb-1">Banner Preview Link / Social Share (OG Image)</label>
+        <div className="flex items-center gap-2">
           <input
             type="text"
             value={form.ogImageUrl}
             onChange={(e) => setForm({ ...form, ogImageUrl: e.target.value })}
-            className="flex-1 bg-neutral-950 border border-neutral-700 px-3 py-2 text-sm"
+            className="flex-1 bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
           />
-          <label className="cursor-pointer bg-neutral-800 hover:bg-neutral-700 px-3 py-2 text-xs">
+          <label className="btn-pop cursor-pointer bg-[#3D3D3F] hover:bg-[#101014] text-[#E9ECE9] px-3 py-2 text-xs font-bold shrink-0">
             Upload Banner
             <input
               type="file"
@@ -177,12 +170,12 @@ export const SiteSeoSettings: React.FC = () => {
         </div>
       </div>
 
-      {statusMsg && <p className="text-xs text-emerald-400">{statusMsg}</p>}
+      {statusMsg && <p className="text-xs font-semibold text-[#4D674F]">{statusMsg}</p>}
 
       <button
         type="submit"
         disabled={saving}
-        className="bg-[#8b1528] hover:bg-[#a11930] text-white px-5 py-2.5 text-xs font-semibold tracking-wider uppercase"
+        className="btn-pop bg-[#8B1232] text-[#E9ECE9] px-4 py-2 text-xs font-bold"
       >
         {saving ? 'Menyimpan...' : 'Simpan Pengaturan SEO & Branding'}
       </button>
