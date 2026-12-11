@@ -3,6 +3,20 @@ import { CapturedSnap } from '../types/booth';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+interface SignedUploadTarget {
+  bucket: string;
+  path: string;
+  token: string;
+}
+
+export interface PersistedSessionResult {
+  sessionId: string;
+  sessionCode: string;
+  accessToken: string;
+  galleryUrl: string;
+  expiresAt: string;
+}
+
 export async function persistSessionAndUpload(params: {
   snaps: CapturedSnap[];
   frameId: string;
@@ -11,12 +25,13 @@ export async function persistSessionAndUpload(params: {
   framedBlob: Blob;
   gifBlob: Blob;
   liveZipBlob: Blob;
-}) {
-  const baseUrl = import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin;
+}): Promise<PersistedSessionResult> {
+  const baseUrl = (import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin).replace(/\/+$/, '');
 
   if (!isSupabaseConfigured) {
     const localId = crypto.randomUUID();
-    const localToken = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+    const localToken =
+      crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
     return {
       sessionId: localId,
       sessionCode: `VRD-${localId.slice(0, 6).toUpperCase()}`,
@@ -65,22 +80,43 @@ export async function persistSessionAndUpload(params: {
     throw new Error(error?.message || 'Gagal membuat sesi Supabase.');
   }
 
-  const { session, signedUploads } = data;
+  const { session, signedUploads } = data as {
+    session: {
+      id: string;
+      session_code: string;
+      access_token: string;
+      expires_at: string;
+    };
+    signedUploads?: {
+      framed?: SignedUploadTarget;
+      gif?: SignedUploadTarget;
+      liveZip?: SignedUploadTarget;
+    };
+  };
+
+  if (!session.access_token) {
+    throw new Error('Token akses galeri sesi tidak ditemukan dari server.');
+  }
 
   const uploadWithToken = async (
-    target: { bucket: string; path: string; token: string },
+    target: SignedUploadTarget | undefined,
     fileBlob: Blob,
     contentType: string
   ) => {
-    await supabase.storage
+    if (!target?.bucket || !target?.path || !target?.token) return;
+    const { error: uploadError } = await supabase.storage
       .from(target.bucket)
       .uploadToSignedUrl(target.path, target.token, fileBlob, { contentType });
+
+    if (uploadError) {
+      throw new Error(`Gagal mengunggah file (${target.bucket}): ${uploadError.message}`);
+    }
   };
 
   await Promise.all([
-    uploadWithToken(signedUploads.framed, params.framedBlob, 'image/png'),
-    uploadWithToken(signedUploads.gif, params.gifBlob, 'image/gif'),
-    uploadWithToken(signedUploads.liveZip, params.liveZipBlob, 'application/zip'),
+    uploadWithToken(signedUploads?.framed, params.framedBlob, 'image/png'),
+    uploadWithToken(signedUploads?.gif, params.gifBlob, 'image/gif'),
+    uploadWithToken(signedUploads?.liveZip, params.liveZipBlob, 'application/zip'),
   ]);
 
   return {
