@@ -275,7 +275,7 @@ export const AdminDashboardPage: React.FC = () => {
 
       <div className="bg-[#382F29] text-[#E9ECE9] px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-bold text-lg">VARADAY6E STUDIO ADMIN</h1>
+          <h1 className="font-bold text-lg">VARADAYSE STUDIO ADMIN</h1>
           <p className="text-xs text-[#D9D9D9]">
             Login: {user?.email} — Role: <strong className="text-[#E9ECE9]">{role}</strong>
           </p>
