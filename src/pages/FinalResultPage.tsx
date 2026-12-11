@@ -6,6 +6,19 @@ import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
 import { LiveStripPreview } from '../components/editor/LiveStripPreview';
 import { useBooth } from '../contexts/BoothContext';
 
+interface SessionResultWithToken {
+  galleryUrl?: string;
+  shareToken?: string;
+  share_token?: string;
+  galleryToken?: string;
+  sessionId?: string;
+  id?: string;
+  framedBlob?: Blob;
+  framedDataUrl?: string;
+  gifBlob?: Blob;
+  liveZipBlob?: Blob;
+}
+
 export const FinalResultPage: React.FC = () => {
   const navigate = useNavigate();
   const {
@@ -20,20 +33,20 @@ export const FinalResultPage: React.FC = () => {
     resetSession,
   } = useBooth();
 
-  const sessionResultAny = savedSessionResult as any;
+  const sessionResult = savedSessionResult as SessionResultWithToken | null;
   const galleryToken =
-    sessionResultAny?.shareToken ||
-    sessionResultAny?.share_token ||
-    sessionResultAny?.galleryToken ||
-    sessionResultAny?.sessionId ||
-    sessionResultAny?.id ||
+    sessionResult?.shareToken ||
+    sessionResult?.share_token ||
+    sessionResult?.galleryToken ||
+    sessionResult?.sessionId ||
+    sessionResult?.id ||
     '';
 
   const galleryUrl =
-    savedSessionResult?.galleryUrl ||
+    sessionResult?.galleryUrl ||
     (galleryToken ? `${window.location.origin}/gallery/${galleryToken}` : window.location.href);
 
-  const hasGalleryLink = Boolean(savedSessionResult?.galleryUrl || galleryToken);
+  const hasGalleryLink = Boolean(sessionResult?.galleryUrl || galleryToken);
 
   const downloadBlob = (blob: Blob | undefined, name: string) => {
     if (!blob) return;
@@ -47,14 +60,14 @@ export const FinalResultPage: React.FC = () => {
 
   const handleDownloadAll = () => {
     snaps.forEach((s, idx) => downloadBlob(s.stillBlob, `VARADAYSE_STILL_${idx + 1}.jpg`));
-    if (savedSessionResult?.framedBlob) {
-      downloadBlob(savedSessionResult.framedBlob, 'VARADAYSE_FRAMED_STRIP.png');
+    if (sessionResult?.framedBlob) {
+      downloadBlob(sessionResult.framedBlob, 'VARADAYSE_FRAMED_STRIP.png');
     }
-    if (savedSessionResult?.gifBlob) {
-      downloadBlob(savedSessionResult.gifBlob, 'VARADAYSE_ANIMATED.gif');
+    if (sessionResult?.gifBlob) {
+      downloadBlob(sessionResult.gifBlob, 'VARADAYSE_ANIMATED.gif');
     }
-    if (savedSessionResult?.liveZipBlob) {
-      downloadBlob(savedSessionResult.liveZipBlob, 'VARADAYSE_APPLE_LIVE_PHOTO.zip');
+    if (sessionResult?.liveZipBlob) {
+      downloadBlob(sessionResult.liveZipBlob, 'VARADAYSE_APPLE_LIVE_PHOTO.zip');
     }
   };
 
@@ -111,9 +124,9 @@ export const FinalResultPage: React.FC = () => {
                     interactive={false}
                   />
                 </div>
-              ) : savedSessionResult?.framedDataUrl ? (
+              ) : sessionResult?.framedDataUrl ? (
                 <img
-                  src={savedSessionResult.framedDataUrl}
+                  src={sessionResult.framedDataUrl}
                   alt="Final Photo Strip"
                   className="max-h-[380px] w-auto -rotate-[2deg] shadow-xl"
                 />
@@ -163,7 +176,7 @@ export const FinalResultPage: React.FC = () => {
 
             <button
               onClick={() =>
-                downloadBlob(savedSessionResult?.liveZipBlob, 'VARADAYSE_APPLE_LIVE_PHOTO.zip')
+                downloadBlob(sessionResult?.liveZipBlob, 'VARADAYSE_APPLE_LIVE_PHOTO.zip')
               }
               className="btn-pop w-full bg-[#382F29] hover:bg-[#2a231e] p-2.5 flex items-center justify-between"
             >
@@ -178,7 +191,7 @@ export const FinalResultPage: React.FC = () => {
 
             <button
               onClick={() =>
-                downloadBlob(savedSessionResult?.framedBlob, 'VARADAYSE_FRAMED_PHOTO.png')
+                downloadBlob(sessionResult?.framedBlob, 'VARADAYSE_FRAMED_PHOTO.png')
               }
               className="btn-pop w-full bg-[#382F29] hover:bg-[#2a231e] p-2.5 flex items-center justify-between"
             >
@@ -195,7 +208,7 @@ export const FinalResultPage: React.FC = () => {
           <div className="lg:col-span-7 flex gap-3 overflow-x-auto pb-1">
             <button
               onClick={() =>
-                downloadBlob(savedSessionResult?.liveZipBlob, 'VARADAYSE_APPLE_LIVE_PHOTO.zip')
+                downloadBlob(sessionResult?.liveZipBlob, 'VARADAYSE_APPLE_LIVE_PHOTO.zip')
               }
               className="btn-pop min-w-[185px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-4 text-[#101014] font-semibold text-lg shrink-0"
             >
@@ -205,7 +218,7 @@ export const FinalResultPage: React.FC = () => {
 
             <button
               onClick={() =>
-                downloadBlob(savedSessionResult?.framedBlob, 'VARADAYSE_PHOTO_STRIP.png')
+                downloadBlob(sessionResult?.framedBlob, 'VARADAYSE_PHOTO_STRIP.png')
               }
               className="btn-pop min-w-[185px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-4 text-[#101014] font-semibold text-lg shrink-0"
             >
@@ -214,7 +227,7 @@ export const FinalResultPage: React.FC = () => {
             </button>
 
             <button
-              onClick={() => downloadBlob(savedSessionResult?.gifBlob, 'VARADAYSE_ANIMATED.gif')}
+              onClick={() => downloadBlob(sessionResult?.gifBlob, 'VARADAYSE_ANIMATED.gif')}
               className="btn-pop min-w-[165px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-4 text-[#101014] font-semibold text-lg shrink-0"
             >
               <span>Save GIF</span>
