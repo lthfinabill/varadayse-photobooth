@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { QRCodeCanvas } from 'qrcode.react';
 import { Image as ImageIcon, Radio, Grid, RotateCcw, Share2, Download } from 'lucide-react';
 import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
 import { LiveStripPreview } from '../components/editor/LiveStripPreview';
@@ -19,6 +20,21 @@ export const FinalResultPage: React.FC = () => {
     resetSession,
   } = useBooth();
 
+  const sessionResultAny = savedSessionResult as any;
+  const galleryToken =
+    sessionResultAny?.shareToken ||
+    sessionResultAny?.share_token ||
+    sessionResultAny?.galleryToken ||
+    sessionResultAny?.sessionId ||
+    sessionResultAny?.id ||
+    '';
+
+  const galleryUrl =
+    savedSessionResult?.galleryUrl ||
+    (galleryToken ? `${window.location.origin}/gallery/${galleryToken}` : window.location.href);
+
+  const hasGalleryLink = Boolean(savedSessionResult?.galleryUrl || galleryToken);
+
   const downloadBlob = (blob: Blob | undefined, name: string) => {
     if (!blob) return;
     const url = URL.createObjectURL(blob);
@@ -30,15 +46,24 @@ export const FinalResultPage: React.FC = () => {
   };
 
   const handleDownloadAll = () => {
-    snaps.forEach((s, idx) => downloadBlob(s.stillBlob, `VARADAY6E_STILL_${idx + 1}.jpg`));
+    snaps.forEach((s, idx) => downloadBlob(s.stillBlob, `VARADAYSE_STILL_${idx + 1}.jpg`));
     if (savedSessionResult?.framedBlob) {
-      downloadBlob(savedSessionResult.framedBlob, 'VARADAY6E_FRAMED_STRIP.png');
+      downloadBlob(savedSessionResult.framedBlob, 'VARADAYSE_FRAMED_STRIP.png');
     }
     if (savedSessionResult?.gifBlob) {
-      downloadBlob(savedSessionResult.gifBlob, 'VARADAY6E_ANIMATED.gif');
+      downloadBlob(savedSessionResult.gifBlob, 'VARADAYSE_ANIMATED.gif');
     }
     if (savedSessionResult?.liveZipBlob) {
-      downloadBlob(savedSessionResult.liveZipBlob, 'VARADAY6E_APPLE_LIVE_PHOTO.zip');
+      downloadBlob(savedSessionResult.liveZipBlob, 'VARADAYSE_APPLE_LIVE_PHOTO.zip');
+    }
+  };
+
+  const handleShareOrCopy = async () => {
+    if (navigator.share) {
+      await navigator.share({ title: 'VARADAYSE PHOTOBOOTH', url: galleryUrl });
+    } else {
+      await navigator.clipboard.writeText(galleryUrl);
+      alert('Link galeri disalin!');
     }
   };
 
@@ -110,14 +135,7 @@ export const FinalResultPage: React.FC = () => {
               <span>Start Over!</span>
             </button>
             <button
-              onClick={async () => {
-                const url = savedSessionResult?.galleryUrl || window.location.href;
-                if (navigator.share) await navigator.share({ title: 'VARADAY6E', url });
-                else {
-                  await navigator.clipboard.writeText(url);
-                  alert('Link galeri disalin!');
-                }
-              }}
+              onClick={handleShareOrCopy}
               className="btn-pop flex-1 bg-[#E9ECE9] hover:bg-[#D9D9D9] text-[#101014] px-3 py-2 text-xs font-semibold flex items-center justify-center gap-1.5"
             >
               <Share2 className="w-3.5 h-3.5" />
@@ -130,7 +148,7 @@ export const FinalResultPage: React.FC = () => {
           <div className="lg:col-span-5 flex flex-col gap-3">
             <button
               onClick={() =>
-                snaps.forEach((s, i) => downloadBlob(s.stillBlob, `VARADAY6E_STILL_${i + 1}.jpg`))
+                snaps.forEach((s, i) => downloadBlob(s.stillBlob, `VARADAYSE_STILL_${i + 1}.jpg`))
               }
               className="btn-pop w-full bg-[#382F29] hover:bg-[#2a231e] p-2.5 flex items-center justify-between"
             >
@@ -145,7 +163,7 @@ export const FinalResultPage: React.FC = () => {
 
             <button
               onClick={() =>
-                downloadBlob(savedSessionResult?.liveZipBlob, 'VARADAY6E_APPLE_LIVE_PHOTO.zip')
+                downloadBlob(savedSessionResult?.liveZipBlob, 'VARADAYSE_APPLE_LIVE_PHOTO.zip')
               }
               className="btn-pop w-full bg-[#382F29] hover:bg-[#2a231e] p-2.5 flex items-center justify-between"
             >
@@ -160,7 +178,7 @@ export const FinalResultPage: React.FC = () => {
 
             <button
               onClick={() =>
-                downloadBlob(savedSessionResult?.framedBlob, 'VARADAY6E_FRAMED_PHOTO.png')
+                downloadBlob(savedSessionResult?.framedBlob, 'VARADAYSE_FRAMED_PHOTO.png')
               }
               className="btn-pop w-full bg-[#382F29] hover:bg-[#2a231e] p-2.5 flex items-center justify-between"
             >
@@ -177,7 +195,7 @@ export const FinalResultPage: React.FC = () => {
           <div className="lg:col-span-7 flex gap-3 overflow-x-auto pb-1">
             <button
               onClick={() =>
-                downloadBlob(savedSessionResult?.liveZipBlob, 'VARADAY6E_APPLE_LIVE_PHOTO.zip')
+                downloadBlob(savedSessionResult?.liveZipBlob, 'VARADAYSE_APPLE_LIVE_PHOTO.zip')
               }
               className="btn-pop min-w-[185px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-4 text-[#101014] font-semibold text-lg shrink-0"
             >
@@ -187,7 +205,7 @@ export const FinalResultPage: React.FC = () => {
 
             <button
               onClick={() =>
-                downloadBlob(savedSessionResult?.framedBlob, 'VARADAY6E_PHOTO_STRIP.png')
+                downloadBlob(savedSessionResult?.framedBlob, 'VARADAYSE_PHOTO_STRIP.png')
               }
               className="btn-pop min-w-[185px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-4 text-[#101014] font-semibold text-lg shrink-0"
             >
@@ -196,11 +214,30 @@ export const FinalResultPage: React.FC = () => {
             </button>
 
             <button
-              onClick={() => downloadBlob(savedSessionResult?.gifBlob, 'VARADAY6E_ANIMATED.gif')}
+              onClick={() => downloadBlob(savedSessionResult?.gifBlob, 'VARADAYSE_ANIMATED.gif')}
               className="btn-pop min-w-[165px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-4 text-[#101014] font-semibold text-lg shrink-0"
             >
               <span>Save GIF</span>
               <span className="text-[11px] font-normal text-[#3D3D3F] mt-1">Animated Loop</span>
+            </button>
+
+            <button
+              onClick={handleShareOrCopy}
+              title={galleryUrl}
+              className="btn-pop min-w-[165px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-3 text-[#101014] shrink-0"
+            >
+              <div className="bg-[#E9ECE9] p-1.5 border border-[#3D3D3F]/30">
+                <QRCodeCanvas
+                  value={galleryUrl}
+                  size={104}
+                  bgColor="#E9ECE9"
+                  fgColor="#101014"
+                  level="M"
+                />
+              </div>
+              <span className="text-[11px] font-bold mt-1.5">
+                {hasGalleryLink ? 'Scan My Gallery' : 'QR Session Link'}
+              </span>
             </button>
 
             <button
