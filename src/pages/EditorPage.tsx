@@ -22,6 +22,36 @@ import { generateSessionGif } from '../services/gifService';
 import { persistSessionAndUpload } from '../services/sessionService';
 import { PlacedSticker } from '../types/booth';
 
+function resolveGalleryShareUrl(
+  rawUrl?: string,
+  token?: string
+): string {
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const cleanToken = (token || '').trim();
+
+  if (cleanToken) {
+    return origin ? `${origin}/gallery/${cleanToken}` : `/gallery/${cleanToken}`;
+  }
+
+  if (rawUrl && rawUrl.trim()) {
+    const trimmed = rawUrl.trim();
+    if (trimmed.includes('/gallery/')) {
+      return trimmed;
+    }
+    try {
+      const parsed = new URL(trimmed, origin || undefined);
+      if (parsed.pathname === '/' || parsed.pathname === '') {
+        return origin || parsed.toString();
+      }
+      return parsed.toString();
+    } catch {
+      return trimmed;
+    }
+  }
+
+  return origin;
+}
+
 export const EditorPage: React.FC = () => {
   const navigate = useNavigate();
   const {
@@ -43,14 +73,40 @@ export const EditorPage: React.FC = () => {
     redoEditor,
     resetEditor,
     resetSession,
+    savedSessionResult,
     setSavedSessionResult,
   } = useBooth();
 
   const [activeTab, setActiveTab] = useState<'frame' | 'sticker' | 'filter' | 'signature'>('frame');
   const [selectedStickerUid, setSelectedStickerUid] = useState<string | null>(null);
   const [activeSlotForAdjust, setActiveSlotForAdjust] = useState<number>(1);
-  const [sessionShareUrl, setSessionShareUrl] = useState<string>(window.location.origin);
+  const [sessionShareUrl, setSessionShareUrl] = useState<string>(() => {
+    const existing = savedSessionResult as
+      | (typeof savedSessionResult & { shareToken?: string; share_token?: string; galleryToken?: string })
+      | null;
+    const token =
+      existing?.shareToken ||
+      existing?.share_token ||
+      existing?.galleryToken ||
+      '';
+    return resolveGalleryShareUrl(existing?.galleryUrl, token);
+  });
   const [isExporting, setIsExporting] = useState(false);
+
+  useEffect(() => {
+    const existing = savedSessionResult as
+      | (typeof savedSessionResult & { shareToken?: string; share_token?: string; galleryToken?: string })
+      | null;
+    const token =
+      existing?.shareToken ||
+      existing?.share_token ||
+      existing?.galleryToken ||
+      '';
+    const nextUrl = resolveGalleryShareUrl(existing?.galleryUrl, token);
+    if (nextUrl) {
+      setSessionShareUrl(nextUrl);
+    }
+  }, [savedSessionResult]);
 
   const sigCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const sigPadRef = useRef<SignaturePad | null>(null);
@@ -106,7 +162,7 @@ export const EditorPage: React.FC = () => {
 
   const handleSaveStillPhoto = async () => {
     snaps.forEach((s, i) => {
-      triggerBrowserDownload(s.stillBlob, `VARADAY6E_STILL_${i + 1}.jpg`);
+      triggerBrowserDownload(s.stillBlob, `VARADAYSE_STILL_${i + 1}.jpg`);
     });
   };
 
@@ -114,7 +170,7 @@ export const EditorPage: React.FC = () => {
     setIsExporting(true);
     try {
       const zipBlob = await buildAppleLivePhotoBundle(snaps);
-      triggerBrowserDownload(zipBlob, `VARADAY6E_APPLE_LIVE_PHOTO.zip`);
+      triggerBrowserDownload(zipBlob, `VARADAYSE_APPLE_LIVE_PHOTO.zip`);
     } finally {
       setIsExporting(false);
     }
@@ -131,7 +187,7 @@ export const EditorPage: React.FC = () => {
         stickers: placedStickers,
       });
 
-      triggerBrowserDownload(composite.blob, `VARADAY6E_FRAMED_${Date.now()}.png`);
+      triggerBrowserDownload(composite.blob, `VARADAYSE_FRAMED_${Date.now()}.png`);
 
       const gifBlob = await generateSessionGif(snaps, selectedFilter.css_filter);
       const liveZipBlob = await buildAppleLivePhotoBundle(snaps);
@@ -146,9 +202,22 @@ export const EditorPage: React.FC = () => {
         liveZipBlob,
       });
 
-      setSessionShareUrl(persisted.galleryUrl);
+      const persistedAny = persisted as typeof persisted & {
+        shareToken?: string;
+        share_token?: string;
+        galleryToken?: string;
+      };
+      const token =
+        persistedAny.shareToken ||
+        persistedAny.share_token ||
+        persistedAny.galleryToken ||
+        '';
+      const finalGalleryUrl = resolveGalleryShareUrl(persisted.galleryUrl, token);
+
+      setSessionShareUrl(finalGalleryUrl);
       setSavedSessionResult({
         ...persisted,
+        galleryUrl: finalGalleryUrl,
         framedDataUrl: composite.dataUrl,
         framedBlob: composite.blob,
         gifBlob,
@@ -163,8 +232,8 @@ export const EditorPage: React.FC = () => {
   const handleShare = async () => {
     if (navigator.share) {
       await navigator.share({
-        title: 'VARADAY6E PHOTOBOOTH',
-        text: 'Lihat hasil photo booth VARADAY6E saya!',
+        title: 'VARADAYSE PHOTOBOOTH',
+        text: 'Lihat hasil photo booth VARADAYSE saya!',
         url: sessionShareUrl,
       });
     } else {
