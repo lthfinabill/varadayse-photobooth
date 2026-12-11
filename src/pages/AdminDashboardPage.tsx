@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { useBooth } from '../contexts/BoothContext';
+import { SiteSeoSettings } from '../components/admin/SiteSeoSettings';
 import {
   DEFAULT_4R_SLOTS,
   GITHUB_ASSET_CONFIG,
@@ -657,46 +658,57 @@ export const AdminDashboardPage: React.FC = () => {
         )}
 
         {tab === 'settings' && settings && (
-          <div className="bg-[#D9D9D9] p-5 border-2 border-[#3D3D3F] max-w-lg space-y-3 text-xs">
-            <label className="block">
-              <span className="font-bold">Countdown (Detik)</span>
-              <input
-                type="number"
-                disabled={!isOwner}
-                value={settings.countdown_seconds}
-                onChange={(e) =>
-                  setSettings({ ...settings, countdown_seconds: parseInt(e.target.value, 10) })
-                }
-                className="w-full mt-1 p-2 bg-[#E9ECE9] border border-[#3D3D3F]"
-              />
-            </label>
-            <label className="block">
-              <span className="font-bold">Masa Penyimpanan Otomatis (Hari)</span>
-              <input
-                type="number"
-                disabled={!isOwner}
-                value={settings.retention_days}
-                onChange={(e) =>
-                  setSettings({ ...settings, retention_days: parseInt(e.target.value, 10) })
-                }
-                className="w-full mt-1 p-2 bg-[#E9ECE9] border border-[#3D3D3F]"
-              />
-            </label>
-            {isOwner ? (
-              <button
-                onClick={async () => {
-                  await supabase.from('app_settings').update(settings).eq('id', 1);
-                  alert('Pengaturan aplikasi diperbarui.');
-                }}
-                className="btn-pop bg-[#8B1232] text-[#E9ECE9] px-4 py-2 font-bold"
-              >
-                Simpan Pengaturan
-              </button>
-            ) : (
-              <p className="text-[#8B1232] font-semibold">
-                Hanya role OWNER yang dapat mengubah pengaturan kritis.
-              </p>
-            )}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div className="bg-[#D9D9D9] p-5 border-2 border-[#3D3D3F] space-y-3 text-xs">
+              <h3 className="font-bold text-sm uppercase">Pengaturan Sesi Booth</h3>
+              <label className="block">
+                <span className="font-bold">Countdown (Detik)</span>
+                <input
+                  type="number"
+                  disabled={!isOwner}
+                  value={settings.countdown_seconds}
+                  onChange={(e) =>
+                    setSettings({ ...settings, countdown_seconds: parseInt(e.target.value, 10) })
+                  }
+                  className="w-full mt-1 p-2 bg-[#E9ECE9] border border-[#3D3D3F]"
+                />
+              </label>
+              <label className="block">
+                <span className="font-bold">Masa Penyimpanan Otomatis (Hari)</span>
+                <input
+                  type="number"
+                  disabled={!isOwner}
+                  value={settings.retention_days}
+                  onChange={(e) =>
+                    setSettings({ ...settings, retention_days: parseInt(e.target.value, 10) })
+                  }
+                  className="w-full mt-1 p-2 bg-[#E9ECE9] border border-[#3D3D3F]"
+                />
+              </label>
+              {isOwner ? (
+                <button
+                  onClick={async () => {
+                    await supabase
+                      .from('app_settings')
+                      .update({
+                        countdown_seconds: settings.countdown_seconds,
+                        retention_days: settings.retention_days,
+                      })
+                      .eq('id', 1);
+                    alert('Pengaturan aplikasi diperbarui.');
+                  }}
+                  className="btn-pop bg-[#8B1232] text-[#E9ECE9] px-4 py-2 font-bold"
+                >
+                  Simpan Pengaturan
+                </button>
+              ) : (
+                <p className="text-[#8B1232] font-semibold">
+                  Hanya role OWNER yang dapat mengubah pengaturan kritis.
+                </p>
+              )}
+            </div>
+
+            {isOwnerOrAdmin && <SiteSeoSettings />}
           </div>
         )}
 
