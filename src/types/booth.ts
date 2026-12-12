@@ -65,6 +65,10 @@ export interface CapturedSnap {
   stillDataUrl: string;
   stillBlob: Blob;
   liveVideoBlob?: Blob | null;
+  /** Detik di dalam klip live tempat shutter ditekan. */
+  liveStillTimeSec?: number;
+  /** True jika foto diam dicerminkan (kamera depan) sementara klip aslinya tidak. */
+  liveMirrored?: boolean;
   liveContentUuid: string;
   capturedAt: number;
   width: number;

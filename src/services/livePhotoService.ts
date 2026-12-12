@@ -1,6 +1,43 @@
 import JSZip from 'jszip';
 import piexif from 'piexifjs';
+import type { FFmpeg } from '@ffmpeg/ffmpeg';
 import { CapturedSnap } from '../types/booth';
+
+/* -------------------------------------------------------------------------- */
+/*  JPEG: Apple MakerNote ContentIdentifier                                    */
+/* -------------------------------------------------------------------------- */
+
+const u16 = (n: number) => String.fromCharCode((n >> 8) & 0xff, n & 0xff);
+const u32 = (n: number) =>
+  String.fromCharCode((n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff);
+
+/**
+ * Susun Apple MakerNote minimal yang hanya berisi tag 0x0011 (ContentIdentifier).
+ * Layout (offset relatif terhadap awal "Apple iOS"):
+ *   0  "Apple iOS\0"        10 byte
+ *   10 versi 0x0001          2 byte
+ *   12 "MM" (big-endian)     2 byte
+ *   14 jumlah entry = 1      2 byte
+ *   16 entry: tag 0x0011, tipe ASCII(2), count, offset nilai   12 byte
+ *   28 pointer IFD berikutnya = 0                              4 byte
+ *   32 UUID + "\0"          37 byte
+ */
+function buildAppleMakerNote(contentUuid: string): string {
+  const value = `${contentUuid}\0`;
+  const valueOffset = 32;
+  return (
+    'Apple iOS\0' +
+    u16(1) +
+    'MM' +
+    u16(1) +
+    u16(0x0011) +
+    u16(2) +
+    u32(value.length) +
+    u32(valueOffset) +
+    u32(0) +
+    value
+  );
+}
 
 export function injectAppleContentIdentifierIntoJpeg(jpegDataUrl: string, contentUuid: string): string {
   try {
@@ -8,24 +45,129 @@ export function injectAppleContentIdentifierIntoJpeg(jpegDataUrl: string, conten
     if (!exifObj.Exif) {
       exifObj.Exif = {};
     }
-    const appleMakerNote = `Apple iOS\0\0\x01MM\0\x01\0\x11\0\x02\0\0\0${String.fromCharCode(
-      contentUuid.length + 1
-    )}\0\0\0\x1a${contentUuid}\0`;
-
-    exifObj.Exif[piexif.ExifIFD.MakerNote] = appleMakerNote;
+    exifObj.Exif[piexif.ExifIFD.MakerNote] = buildAppleMakerNote(contentUuid);
     exifObj.Exif[piexif.ExifIFD.ImageUniqueID] = contentUuid.replace(/-/g, '');
     const exifBytes = piexif.dump(exifObj);
     return piexif.insert(exifBytes, jpegDataUrl);
-  } catch {
+  } catch (err) {
+    console.warn('[livePhoto] gagal menyisipkan ContentIdentifier ke JPEG', err);
     return jpegDataUrl;
   }
 }
 
+/* -------------------------------------------------------------------------- */
+/*  MOV: transcode di browser dengan ffmpeg.wasm                               */
+/* -------------------------------------------------------------------------- */
+
+const FFMPEG_CORE_BASE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
+
+let ffmpegPromise: Promise<FFmpeg> | null = null;
+let queue: Promise<unknown> = Promise.resolve();
+const movCache = new Map<string, Blob>();
+
+async function getFFmpeg(): Promise<FFmpeg> {
+  if (!ffmpegPromise) {
+    ffmpegPromise = (async () => {
+      const [{ FFmpeg: FFmpegClass }, { toBlobURL }] = await Promise.all([
+        import('@ffmpeg/ffmpeg'),
+        import('@ffmpeg/util'),
+      ]);
+      const ff = new FFmpegClass();
+      await ff.load({
+        coreURL: await toBlobURL(`${FFMPEG_CORE_BASE}/ffmpeg-core.js`, 'text/javascript'),
+        wasmURL: await toBlobURL(`${FFMPEG_CORE_BASE}/ffmpeg-core.wasm`, 'application/wasm'),
+      });
+      return ff;
+    })().catch((err) => {
+      ffmpegPromise = null;
+      throw err;
+    });
+  }
+  return ffmpegPromise;
+}
+
+/** Argumen ffmpeg untuk menghasilkan .mov H.264 + metadata QuickTime content identifier. */
+export function buildLiveMovArgs(
+  input: string,
+  output: string,
+  contentUuid: string,
+  mirrored: boolean
+): string[] {
+  const filters = [mirrored ? 'hflip' : null, 'scale=w=min(1280\\,iw):h=-2'].filter(Boolean).join(',');
+  return [
+    '-i', input,
+    '-vf', filters,
+    '-r', '30',
+    '-c:v', 'libx264',
+    '-preset', 'ultrafast',
+    '-crf', '23',
+    '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac',
+    '-b:a', '128k',
+    '-movflags', 'use_metadata_tags',
+    '-metadata', `com.apple.quicktime.content.identifier=${contentUuid}`,
+    '-f', 'mov',
+    output,
+  ];
+}
+
+/**
+ * Ubah klip MediaRecorder (webm/mp4) menjadi .mov H.264 yang membawa
+ * com.apple.quicktime.content.identifier = UUID yang sama dengan JPEG-nya.
+ * Hasil di-cache per UUID supaya tidak diproses dua kali.
+ */
+export function transcodeClipToLiveMov(
+  clip: Blob,
+  contentUuid: string,
+  mirrored: boolean
+): Promise<Blob> {
+  const cached = movCache.get(contentUuid);
+  if (cached) return Promise.resolve(cached);
+
+  const job = queue.then(async () => {
+    const again = movCache.get(contentUuid);
+    if (again) return again;
+
+    const ff = await getFFmpeg();
+    const ext = clip.type.includes('mp4') ? 'mp4' : 'webm';
+    const input = `in_${contentUuid}.${ext}`;
+    const output = `out_${contentUuid}.mov`;
+
+    await ff.writeFile(input, new Uint8Array(await clip.arrayBuffer()));
+    try {
+      const code = await ff.exec(buildLiveMovArgs(input, output, contentUuid, mirrored));
+      if (code !== 0) throw new Error(`ffmpeg keluar dengan kode ${code}`);
+      const data = (await ff.readFile(output)) as Uint8Array;
+      const mov = new Blob([data as unknown as BlobPart], { type: 'video/quicktime' });
+      movCache.set(contentUuid, mov);
+      return mov;
+    } finally {
+      await ff.deleteFile(input).catch(() => undefined);
+      await ff.deleteFile(output).catch(() => undefined);
+    }
+  });
+
+  queue = job.catch(() => undefined);
+  return job;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  ZIP berisi pasangan JPG + MOV                                              */
+/* -------------------------------------------------------------------------- */
+
+export interface LiveBundleOptions {
+  onProgress?: (done: number, total: number) => void;
+}
+
 export async function buildAppleLivePhotoBundle(
   snaps: CapturedSnap[],
-  serverTranscodedMovUrls?: Record<number, string>
+  options: LiveBundleOptions = {}
 ): Promise<Blob> {
   const zip = new JSZip();
+  const withClip = snaps.filter((s) => s.liveVideoBlob).length;
+  let done = 0;
+  const failed: string[] = [];
+  options.onProgress?.(0, withClip);
 
   for (const snap of snaps) {
     const id = snap.slotIndex.toString().padStart(2, '0');
@@ -36,30 +178,39 @@ export async function buildAppleLivePhotoBundle(
     const jpegBase64 = pairedJpegDataUrl.split(',')[1];
     zip.file(`IMG_VARADAY6E_${id}.JPG`, jpegBase64, { base64: true });
 
-    if (serverTranscodedMovUrls?.[snap.slotIndex]) {
-      const res = await fetch(serverTranscodedMovUrls[snap.slotIndex]);
-      const movBlob = await res.blob();
-      zip.file(`IMG_VARADAY6E_${id}.MOV`, movBlob);
-    } else if (snap.liveVideoBlob) {
-      zip.file(`IMG_VARADAY6E_${id}.MOV`, snap.liveVideoBlob);
+    if (snap.liveVideoBlob) {
+      try {
+        const mov = await transcodeClipToLiveMov(
+          snap.liveVideoBlob,
+          snap.liveContentUuid,
+          Boolean(snap.liveMirrored)
+        );
+        zip.file(`IMG_VARADAY6E_${id}.MOV`, mov);
+      } catch (err) {
+        console.warn(`[livePhoto] transcode foto ${id} gagal`, err);
+        failed.push(id);
+      }
+      done += 1;
+      options.onProgress?.(done, withClip);
     }
   }
 
-  zip.file(
-    'CARA_IMPOR_APPLE_PHOTOS.txt',
-    [
-      'VARADAY6E PHOTOBOOTH — APPLE LIVE PHOTO PACKAGE',
-      '===============================================',
-      'Setiap foto memiliki pasangan file dengan ContentIdentifier UUID yang identik:',
-      '- IMG_VARADAY6E_01.JPG + IMG_VARADAY6E_01.MOV (dan seterusnya)',
-      '',
-      'Cara Menyimpan ke Apple Photos (iPhone / iPad / Mac):',
-      '1. Ekstrak file ZIP ini di aplikasi Files (iOS) atau Finder (macOS).',
-      '2. Pilih kedua file pasangan (.JPG dan .MOV) secara bersamaan.',
-      '3. Ketuk Share -> Save 2 Items (atau AirDrop ke iPhone).',
-      '4. Buka aplikasi Apple Photos: sistem iOS otomatis menggabungkan pasangan tersebut menjadi Live Photo asli.',
-    ].join('\n')
-  );
+  const lines = [
+    'VARADAY6E PHOTOBOOTH — APPLE LIVE PHOTO PACKAGE',
+    '===============================================',
+    'Setiap foto memiliki pasangan file dengan ContentIdentifier UUID yang identik:',
+    '- IMG_VARADAY6E_01.JPG + IMG_VARADAY6E_01.MOV (dan seterusnya)',
+    '',
+    'Cara Menyimpan ke Apple Photos (iPhone / iPad / Mac):',
+    '1. Ekstrak file ZIP ini di aplikasi Files (iOS) atau Finder (macOS).',
+    '2. Pilih kedua file pasangan (.JPG dan .MOV) secara bersamaan.',
+    '3. Ketuk Share -> Save 2 Items (atau AirDrop ke iPhone).',
+    '4. Buka aplikasi Apple Photos: sistem iOS menggabungkan pasangan tersebut menjadi Live Photo.',
+  ];
+  if (failed.length > 0) {
+    lines.push('', `Catatan: video untuk foto ${failed.join(', ')} gagal diproses, jadi hanya berisi JPG (bukan Live Photo).`);
+  }
+  zip.file('CARA_IMPOR_APPLE_PHOTOS.txt', lines.join('\n'));
 
   return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
 }

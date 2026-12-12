@@ -24,13 +24,17 @@ export const CapturePage: React.FC = () => {
     stopCamera,
   } = useCamera();
 
-  const { harvestLiveClip } = useLivePhotoBuffer(streamRef.current, settings.enable_live_photo);
+  const { beginLiveClip, finishLiveClip, cancelLiveClip } = useLivePhotoBuffer(
+    streamRef.current,
+    settings.enable_live_photo
+  );
 
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isAutoMode, setIsAutoMode] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
   const [flashActive, setFlashActive] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const liveStartTimerRef = useRef<number | null>(null);
 
   const nextSlotIndex =
     retakeTargetSlot ??
@@ -56,18 +60,23 @@ export const CapturePage: React.FC = () => {
       }
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
+      // Catat waktu shutter sekarang; klip live masih merekam ±1,5 detik lagi.
+      const liveClipPromise = finishLiveClip();
+
       const stillDataUrl = canvas.toDataURL('image/jpeg', 0.96);
       const stillBlob = await new Promise<Blob>((res) =>
         canvas.toBlob((b) => res(b!), 'image/jpeg', 0.96)
       );
 
-      const liveVideoBlob = await harvestLiveClip();
+      const liveClip = await liveClipPromise;
 
       setSnapAtSlot({
         slotIndex: targetSlot,
         stillDataUrl,
         stillBlob,
-        liveVideoBlob,
+        liveVideoBlob: liveClip?.blob ?? null,
+        liveStillTimeSec: liveClip?.stillTimeSec,
+        liveMirrored: facingMode === 'user',
         liveContentUuid: crypto.randomUUID().toUpperCase(),
         capturedAt: Date.now(),
         width: canvas.width,
@@ -84,7 +93,7 @@ export const CapturePage: React.FC = () => {
     },
     [
       facingMode,
-      harvestLiveClip,
+      finishLiveClip,
       navigate,
       retakeTargetSlot,
       setRetakeTargetSlot,
@@ -100,6 +109,13 @@ export const CapturePage: React.FC = () => {
       let current = settings.countdown_seconds || 3;
       setCountdown(current);
 
+      // Mulai merekam ±1,5 detik sebelum shutter (atau langsung jika hitung mundur lebih pendek).
+      if (liveStartTimerRef.current) clearTimeout(liveStartTimerRef.current);
+      liveStartTimerRef.current = window.setTimeout(
+        beginLiveClip,
+        Math.max(0, current * 1000 - 1500)
+      );
+
       timerRef.current = window.setInterval(() => {
         current -= 1;
         if (current > 0) {
@@ -111,7 +127,7 @@ export const CapturePage: React.FC = () => {
         }
       }, 1000);
     },
-    [countdown, executeShutterForSlot, isCapturing, settings.countdown_seconds]
+    [beginLiveClip, countdown, executeShutterForSlot, isCapturing, settings.countdown_seconds]
   );
 
   useEffect(() => {
@@ -152,7 +168,10 @@ export const CapturePage: React.FC = () => {
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (liveStartTimerRef.current) clearTimeout(liveStartTimerRef.current);
+      cancelLiveClip();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

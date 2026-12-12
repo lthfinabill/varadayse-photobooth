@@ -92,6 +92,9 @@ export const EditorPage: React.FC = () => {
     return resolveGalleryShareUrl(existing?.galleryUrl, token);
   });
   const [isExporting, setIsExporting] = useState(false);
+  const [liveProgress, setLiveProgress] = useState<string | null>(null);
+  const reportLiveProgress = (done: number, total: number) =>
+    setLiveProgress(total > 0 ? `Memproses video ${Math.min(done + 1, total)}/${total}…` : null);
 
   useEffect(() => {
     const existing = savedSessionResult as
@@ -169,9 +172,10 @@ export const EditorPage: React.FC = () => {
   const handleSaveLivePhoto = async () => {
     setIsExporting(true);
     try {
-      const zipBlob = await buildAppleLivePhotoBundle(snaps);
+      const zipBlob = await buildAppleLivePhotoBundle(snaps, { onProgress: reportLiveProgress });
       triggerBrowserDownload(zipBlob, `VARADAYSE_APPLE_LIVE_PHOTO.zip`);
     } finally {
+      setLiveProgress(null);
       setIsExporting(false);
     }
   };
@@ -190,7 +194,8 @@ export const EditorPage: React.FC = () => {
       triggerBrowserDownload(composite.blob, `VARADAYSE_FRAMED_${Date.now()}.png`);
 
       const gifBlob = await generateSessionGif(snaps, selectedFilter.css_filter);
-      const liveZipBlob = await buildAppleLivePhotoBundle(snaps);
+      const liveZipBlob = await buildAppleLivePhotoBundle(snaps, { onProgress: reportLiveProgress });
+      setLiveProgress(null);
 
       const persisted = await persistSessionAndUpload({
         snaps,
@@ -456,7 +461,9 @@ export const EditorPage: React.FC = () => {
               </div>
               <div className="text-right pr-3">
                 <div className="text-[#E9ECE9] font-bold text-sm md:text-base">Save Live Photo</div>
-                <div className="text-[#D9D9D9] text-[11px]">A moment in motion, saved forever.</div>
+                <div className="text-[#D9D9D9] text-[11px]">
+                  {liveProgress ?? 'A moment in motion, saved forever.'}
+                </div>
               </div>
             </button>
 
