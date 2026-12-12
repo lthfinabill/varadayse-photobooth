@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import { AuthProvider } from './contexts/AuthContext';
 import { BoothProvider } from './contexts/BoothContext';
 import { useSiteMetadata } from './hooks/useSiteMetadata';
@@ -47,6 +48,7 @@ export const App: React.FC = () => {
     <AuthProvider>
       <BoothProvider>
         <AppContent />
+        <Analytics />
       </BoothProvider>
     </AuthProvider>
   );
