@@ -124,6 +124,7 @@ export const LiveStripPreview: React.FC<LiveStripPreviewProps> = ({
       video: HTMLVideoElement;
       canvas: HTMLCanvasElement;
       url: string;
+      mirrored: boolean;
       hasDrawn: boolean;
     }> = [];
 
@@ -143,11 +144,27 @@ export const LiveStripPreview: React.FC<LiveStripPreviewProps> = ({
       canvas.width = snap.width || 960;
       canvas.height = snap.height || 720;
 
-      const entry = { slotIndex: snap.slotIndex, video, canvas, url, hasDrawn: false };
+      const entry = {
+        slotIndex: snap.slotIndex,
+        video,
+        canvas,
+        url,
+        // Foto diam kamera depan dicerminkan, klip videonya tidak: samakan di sini.
+        mirrored: Boolean(snap.liveMirrored),
+        hasDrawn: false,
+      };
       entries.push(entry);
 
       video.addEventListener('loadeddata', () => {
         video.play().catch(() => {});
+      });
+      // Klip hasil MediaRecorder kadang tidak punya durasi, jadi `loop` saja tidak selalu andal.
+      video.addEventListener('ended', () => {
+        video.currentTime = 0;
+        video.play().catch(() => {});
+      });
+      video.addEventListener('error', () => {
+        console.warn(`[livePhoto] klip foto ${snap.slotIndex} tidak bisa diputar`, video.error);
       });
       video.play().catch(() => {});
     }
@@ -166,8 +183,14 @@ export const LiveStripPreview: React.FC<LiveStripPreviewProps> = ({
             const ctx = item.canvas.getContext('2d');
             if (ctx) {
               ctx.clearRect(0, 0, item.canvas.width, item.canvas.height);
+              ctx.save();
+              if (item.mirrored) {
+                ctx.translate(item.canvas.width, 0);
+                ctx.scale(-1, 1);
+              }
               ctx.filter = !cssFilter || cssFilter === 'none' ? 'none' : cssFilter;
               ctx.drawImage(item.video, 0, 0, item.canvas.width, item.canvas.height);
+              ctx.restore();
               if (!item.hasDrawn) {
                 item.hasDrawn = true;
                 newlyReady = true;
