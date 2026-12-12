@@ -1,0 +1,139 @@
+# Varadayse Photobooth
+
+A browser-based photo booth that runs on phones, tablets, and laptops with no app install. Guests take a four-photo session, decorate the strip with frames, filters, stickers, and a signature, then download the results or scan a QR code to open their own private gallery.
+
+> **License:** proprietary, all rights reserved. See [LICENSE.md](LICENSE.md).
+
+## Features
+
+- **Three capture modes:** automatic photo strip, manual shutter, and gesture capture (hold a peace sign, detected with MediaPipe Hand Landmarker).
+- **Four photos per session** with a configurable countdown and a retake option for any slot.
+- **Editor:** transparent PNG frames with per-slot configuration, filters (Original, Mono, Sepia, Vintage, Warm, Cool, Fade), stickers, and a hand-drawn signature.
+- **Exports:** individual photos, the framed strip, an animated GIF, and a ZIP package.
+- **Apple Live Photo:** each shot also records a short clip and exports a JPG + MOV pair that carries the same Apple content identifier (see [Live Photo notes](#apple-live-photo-notes)).
+- **Shared gallery:** every session gets a unique link and QR code; session data is deleted automatically after 7 days.
+- **Admin dashboard:** role-based access (`OWNER`, `ADMIN`, `EDITOR`) to manage frames, stickers, slot layouts, camera adjustments, and site SEO settings.
+- **Asset sync from GitHub:** frames and stickers placed in the `asset/` folder are loaded automatically and can then be managed in the admin panel.
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, React Router |
+| Editor | Konva / react-konva, Signature Pad |
+| Camera and AI | MediaDevices API, MediaRecorder, MediaPipe Tasks Vision |
+| Export | gif.js, JSZip, piexifjs, ffmpeg.wasm |
+| Backend | Supabase (Auth, Postgres with RLS, Storage, Edge Functions, pg_cron) |
+| Hosting | Vercel |
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 18 or newer
+- A Supabase project
+- A browser with camera access (HTTPS is required outside `localhost`)
+
+### Installation
+
+```bash
+git clone https://github.com/lthfinabill/varadayse-photobooth.git
+cd varadayse-photobooth
+npm install
+cp .env.example .env
+```
+
+Fill in `.env`:
+
+| Variable | Description |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Your Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Your Supabase public anon key |
+| `VITE_PUBLIC_APP_URL` | Public URL of the deployed site, used to build gallery links |
+| `VITE_GITHUB_OWNER` | GitHub username that owns the asset repository |
+| `VITE_GITHUB_REPO` | Repository that holds the `asset/` folder (default `varadayse-photobooth`) |
+| `VITE_GITHUB_BRANCH` | Branch to read assets from (default `main`) |
+| `VITE_GITHUB_ASSET_PATH` | Asset folder inside the repository (default `asset`) |
+
+Never commit `.env` or any service role key.
+
+### Run locally
+
+```bash
+npm run dev      # start the dev server on http://localhost:5173
+npm run build    # type-check and create a production build
+npm run preview  # preview the production build
+```
+
+## Supabase setup
+
+1. Run the SQL files in `supabase/migrations/` in order (`001` to `004`). They create the schema, row level security policies, storage buckets, the daily cleanup job, GitHub asset sync tables, and site metadata settings.
+2. Deploy the edge functions in `supabase/functions/`:
+   - `create-session`
+   - `verify-gallery-token`
+   - `cleanup-expired-sessions`
+   - `generate-live-photo` (currently unused by the app)
+3. Create an admin user in Supabase Auth, then add that user to the `admin_roles` table with the `OWNER` role.
+4. For the scheduled cleanup, make sure `pg_cron` and `pg_net` are enabled and the `app.settings.edge_function_base_url` and `app.settings.service_role_key` database settings are configured.
+
+## Frames and stickers
+
+Put transparent PNG, WebP, or SVG files in:
+
+```
+asset/
+├── frame/     # photo strip frames
+└── sticker/   # stickers
+```
+
+Commit and push them to the configured branch. The app lists them through the GitHub API and serves them through jsDelivr. Slot positions and display settings can then be adjusted in the admin dashboard.
+
+## Routes
+
+| Path | Purpose |
+| --- | --- |
+| `/` | Home |
+| `/capture` | Camera and capture |
+| `/review` | Review and retake |
+| `/editor` | Frames, filters, stickers, signature, export |
+| `/result/:sessionId` | Final result and QR code |
+| `/gallery/:token` | Shared gallery |
+| `/admin/login`, `/admin` | Admin login and dashboard |
+
+## Apple Live Photo notes
+
+Browsers cannot save a Live Photo directly, so the app exports a ZIP containing matching `IMG_*.JPG` and `IMG_*.MOV` files:
+
+- The JPG carries the Apple MakerNote content identifier.
+- The MOV is encoded to H.264 in the browser with ffmpeg.wasm and carries the `com.apple.quicktime.content.identifier` metadata with the same UUID.
+
+To import on iPhone, iPad, or Mac: extract the ZIP, select both files of a pair, and choose **Share → Save 2 Items** (or AirDrop them). Apple Photos then pairs them into a Live Photo. The first export downloads about 25 MB of ffmpeg.wasm from a CDN and takes a few seconds per photo, so an internet connection is required.
+
+## Deployment
+
+The project is configured for Vercel (`vercel.json` includes SPA rewrites and security headers). Add the environment variables above in the Vercel project settings and deploy from the `main` branch.
+
+## Project structure
+
+```
+src/
+├── components/   # editor preview, admin settings, shared UI
+├── config/       # default frames and stickers
+├── contexts/     # booth state and authentication
+├── hooks/        # camera, gesture detection, live clip recording
+├── lib/          # Supabase client
+├── pages/        # route pages
+├── services/     # export, GIF, Live Photo, session, GitHub asset sync
+├── styles/       # global styles
+└── types/        # shared TypeScript types
+supabase/
+├── functions/    # edge functions
+└── migrations/   # SQL migrations
+asset/            # frames and stickers loaded from GitHub
+```
+
+## Author
+
+Created by **Luthfi Nabil Ramadhan** — [@lthfinabill](https://github.com/lthfinabill).
+
+For permission requests, contact [luthfinabilramadhan@gmail.com](mailto:luthfinabilramadhan@gmail.com).
