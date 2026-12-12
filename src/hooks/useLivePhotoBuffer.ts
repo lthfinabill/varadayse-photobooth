@@ -1,50 +1,93 @@
 import { useCallback, useEffect, useRef } from 'react';
 
+export interface LiveClipResult {
+  blob: Blob;
+  /** Detik di dalam klip tempat shutter ditekan (posisi foto diam). */
+  stillTimeSec: number;
+}
+
+interface ClipSession {
+  recorder: MediaRecorder;
+  chunks: Blob[];
+  startedAt: number;
+}
+
+const PREFERRED_TYPES = [
+  'video/mp4;codecs=avc1,mp4a.40.2',
+  'video/mp4',
+  'video/webm;codecs=vp9,opus',
+  'video/webm',
+];
+
+/**
+ * Merekam satu klip pendek per jepretan: mulai ±1,5 detik sebelum shutter
+ * (beginLiveClip), berhenti ±1,5 detik sesudahnya (finishLiveClip).
+ * Setiap klip adalah file yang utuh dan bisa diputar, tidak lagi potongan chunk.
+ */
 export function useLivePhotoBuffer(stream: MediaStream | null, enabled: boolean) {
-  const chunksRef = useRef<Array<{ blob: Blob; timestamp: number }>>([]);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const mimeTypeRef = useRef<string>('video/webm');
+  const sessionRef = useRef<ClipSession | null>(null);
 
-  useEffect(() => {
-    if (!stream || !enabled || typeof MediaRecorder === 'undefined') return;
+  const discardSession = useCallback(() => {
+    const s = sessionRef.current;
+    sessionRef.current = null;
+    if (s && s.recorder.state !== 'inactive') {
+      s.recorder.ondataavailable = null;
+      s.recorder.stop();
+    }
+  }, []);
 
-    const preferredTypes = [
-      'video/mp4;codecs=avc1,mp4a.40.2',
-      'video/mp4',
-      'video/webm;codecs=vp9,opus',
-      'video/webm',
-    ];
-    const supported = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
-    mimeTypeRef.current = supported || 'video/webm';
+  useEffect(() => discardSession, [stream, discardSession]);
 
-    const recorder = supported
-      ? new MediaRecorder(stream, { mimeType: supported, videoBitsPerSecond: 3_500_000 })
-      : new MediaRecorder(stream);
+  const beginLiveClip = useCallback(() => {
+    if (!enabled || !stream || typeof MediaRecorder === 'undefined') return;
+    discardSession();
 
+    const mimeType = PREFERRED_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
+    let recorder: MediaRecorder;
+    try {
+      recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3_500_000 })
+        : new MediaRecorder(stream);
+    } catch (err) {
+      console.warn('[livePhoto] MediaRecorder tidak bisa dibuat', err);
+      return;
+    }
+
+    const chunks: Blob[] = [];
     recorder.ondataavailable = (ev) => {
-      if (ev.data && ev.data.size > 0) {
-        const now = Date.now();
-        chunksRef.current.push({ blob: ev.data, timestamp: now });
-        chunksRef.current = chunksRef.current.filter((c) => now - c.timestamp <= 3500);
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+    };
+    recorder.start(200);
+    sessionRef.current = { recorder, chunks, startedAt: performance.now() };
+  }, [discardSession, enabled, stream]);
+
+  /** Panggil tepat saat shutter ditekan; waktu shutter dicatat sebelum menunggu. */
+  const finishLiveClip = useCallback(async (afterMs = 1500): Promise<LiveClipResult | null> => {
+    const session = sessionRef.current;
+    if (!session) return null;
+
+    const stillTimeSec = (performance.now() - session.startedAt) / 1000;
+    await new Promise((resolve) => setTimeout(resolve, afterMs));
+    if (sessionRef.current !== session) return null;
+    sessionRef.current = null;
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+      const done = () =>
+        resolve(
+          session.chunks.length > 0
+            ? new Blob(session.chunks, { type: session.recorder.mimeType || 'video/webm' })
+            : null
+        );
+      if (session.recorder.state === 'inactive') {
+        done();
+        return;
       }
-    };
+      session.recorder.onstop = done;
+      session.recorder.stop();
+    });
 
-    recorder.start(250);
-    recorderRef.current = recorder;
+    return blob ? { blob, stillTimeSec } : null;
+  }, []);
 
-    return () => {
-      if (recorder.state !== 'inactive') recorder.stop();
-      chunksRef.current = [];
-    };
-  }, [stream, enabled]);
-
-  const harvestLiveClip = useCallback(async (): Promise<Blob | null> => {
-    if (!enabled || !recorderRef.current) return null;
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    const recentBlobs = chunksRef.current.map((c) => c.blob);
-    if (recentBlobs.length === 0) return null;
-    return new Blob(recentBlobs, { type: mimeTypeRef.current });
-  }, [enabled]);
-
-  return { harvestLiveClip };
+  return { beginLiveClip, finishLiveClip, cancelLiveClip: discardSession };
 }
