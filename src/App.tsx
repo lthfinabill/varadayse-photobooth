@@ -5,7 +5,6 @@ import { AuthProvider } from './contexts/AuthContext';
 import { BoothProvider } from './contexts/BoothContext';
 import { useSiteMetadata } from './hooks/useSiteMetadata';
 import { ProtectedAdminRoute } from './components/common/ProtectedAdminRoute';
-import { SmoothScrollManager } from './components/common/SmoothScrollManager';
 import { HomePage } from './pages/HomePage';
 import { CapturePage } from './pages/CapturePage';
 import { ReviewPage } from './pages/ReviewPage';
@@ -20,7 +19,6 @@ const AppContent: React.FC = () => {
 
   return (
     <BrowserRouter>
-      <SmoothScrollManager />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/capture" element={<CapturePage />} />
