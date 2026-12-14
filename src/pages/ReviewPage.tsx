@@ -1,7 +1,56 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
 import { useBooth } from '../contexts/BoothContext';
+import { CapturedSnap } from '../types/booth';
+
+/** Menampilkan klip live (berputar terus) jika ada, atau foto diam jika tidak. */
+const SnapPreview: React.FC<{ snap: CapturedSnap; alt: string }> = ({ snap, alt }) => {
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+    if (!snap.liveVideoBlob) {
+      setVideoUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(snap.liveVideoBlob);
+    setVideoUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [snap.liveVideoBlob]);
+
+  if (!videoUrl || failed) {
+    return <img src={snap.stillDataUrl} alt={alt} className="w-full h-full object-cover" />;
+  }
+
+  return (
+    <>
+      <video
+        key={videoUrl}
+        src={videoUrl}
+        poster={snap.stillDataUrl}
+        aria-label={alt}
+        autoPlay
+        muted
+        loop
+        playsInline
+        onEnded={(e) => {
+          // Klip MediaRecorder kadang tanpa durasi, jadi `loop` saja tidak selalu andal.
+          e.currentTarget.currentTime = 0;
+          e.currentTarget.play().catch(() => {});
+        }}
+        onError={() => setFailed(true)}
+        className="w-full h-full object-cover"
+        // Foto diam kamera depan dicerminkan, klip videonya tidak.
+        style={snap.liveMirrored ? { transform: 'scaleX(-1)' } : undefined}
+      />
+      <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white">
+        LIVE
+      </span>
+    </>
+  );
+};
 
 export const ReviewPage: React.FC = () => {
   const navigate = useNavigate();
@@ -46,13 +95,9 @@ export const ReviewPage: React.FC = () => {
               const photo = snaps.find((s) => s.slotIndex === slotIndex);
               return (
                 <div key={slotIndex} className="flex flex-col">
-                  <div className="aspect-[4/3] bg-[#D9D9D9] rounded-2xl border-[3px] border-[#3D3D3F] overflow-hidden flex items-center justify-center">
+                  <div className="relative aspect-[4/3] bg-[#D9D9D9] rounded-2xl border-[3px] border-[#3D3D3F] overflow-hidden flex items-center justify-center">
                     {photo ? (
-                      <img
-                        src={photo.stillDataUrl}
-                        alt={`Shot ${slotIndex}`}
-                        className="w-full h-full object-cover"
-                      />
+                      <SnapPreview snap={photo} alt={`Shot ${slotIndex}`} />
                     ) : (
                       <span className="text-5xl font-semibold text-[#101014]">{slotIndex}</span>
                     )}
