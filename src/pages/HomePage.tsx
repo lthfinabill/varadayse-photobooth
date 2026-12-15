@@ -10,7 +10,7 @@ export const HomePage: React.FC = () => {
 
   const handleStrikeAPose = () => {
     resetSession();
-    navigate('/capture');
+    navigate('/choose');
   };
 
   return (

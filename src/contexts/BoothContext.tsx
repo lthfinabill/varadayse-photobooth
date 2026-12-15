@@ -1,4 +1,11 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   DEFAULT_FILTERS,
   DEFAULT_FRAMES,
@@ -12,6 +19,7 @@ import {
   CapturedSnap,
   FilterConfig,
   FrameAsset,
+  PhotoCount,
   PlacedSticker,
   SavedSessionResult,
   SlotTransform,
@@ -23,7 +31,14 @@ interface BoothContextValue {
   setSnapAtSlot: (snap: CapturedSnap) => void;
   retakeTargetSlot: number | null;
   setRetakeTargetSlot: (slot: number | null) => void;
+  /** Jumlah foto yang dipilih di halaman pilih opsi (null = belum memilih). */
+  photoCount: PhotoCount | null;
+  setPhotoCount: (count: PhotoCount | null) => void;
+  /** Pilihan jumlah foto yang diaktifkan di panel admin. */
+  enabledPhotoCounts: PhotoCount[];
   frames: FrameAsset[];
+  /** Frame aktif untuk jumlah foto yang dipilih (jatuh ke frame bawaan jika belum ada). */
+  availableFrames: FrameAsset[];
   stickers: StickerAsset[];
   filters: FilterConfig[];
   settings: AppSettingsConfig;
@@ -80,6 +95,7 @@ function normalizeSessionResult(res: SavedSessionResult | null): SavedSessionRes
 export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [snaps, setSnaps] = useState<CapturedSnap[]>([]);
   const [retakeTargetSlot, setRetakeTargetSlot] = useState<number | null>(null);
+  const [photoCount, setPhotoCount] = useState<PhotoCount | null>(null);
 
   const [frames, setFrames] = useState<FrameAsset[]>(DEFAULT_FRAMES);
   const [stickers, setStickers] = useState<StickerAsset[]>(DEFAULT_STICKERS);
@@ -96,6 +112,25 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [historyFuture, setHistoryFuture] = useState<PlacedSticker[][]>([]);
 
   const [savedSessionResult, setSavedSessionResultState] = useState<SavedSessionResult | null>(null);
+
+  const enabledPhotoCounts = useMemo<PhotoCount[]>(() => {
+    const list: PhotoCount[] = [];
+    if (settings.enable_4_photo !== false) list.push(4);
+    if (settings.enable_3_photo !== false) list.push(3);
+    return list.length > 0 ? list : [4, 3];
+  }, [settings.enable_3_photo, settings.enable_4_photo]);
+
+  const availableFrames = useMemo(() => {
+    const count = photoCount ?? 4;
+    const matching = frames.filter((f) => f.photo_count === count && f.is_active);
+    return matching.length > 0 ? matching : DEFAULT_FRAMES.filter((f) => f.photo_count === count);
+  }, [frames, photoCount]);
+
+  // Pastikan frame terpilih selalu cocok dengan jumlah foto yang dipilih.
+  useEffect(() => {
+    if (photoCount === null) return;
+    setSelectedFrame((prev) => availableFrames.find((f) => f.id === prev.id) ?? availableFrames[0] ?? prev);
+  }, [availableFrames, photoCount]);
 
   const setSavedSessionResult = useCallback((res: SavedSessionResult | null) => {
     setSavedSessionResultState(normalizeSessionResult(res));
@@ -220,7 +255,11 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setSnapAtSlot,
         retakeTargetSlot,
         setRetakeTargetSlot,
+        photoCount,
+        setPhotoCount,
+        enabledPhotoCounts,
         frames,
+        availableFrames,
         stickers,
         filters,
         settings,

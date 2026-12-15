@@ -1,3 +1,4 @@
+import { photoIndexOf } from '../config/photoLayouts';
 import { CapturedSnap, FrameAsset, PlacedSticker, SlotTransform } from '../types/booth';
 
 export async function renderHighResComposite(params: {
@@ -25,13 +26,15 @@ export async function renderHighResComposite(params: {
       img.src = src;
     });
 
-  // 1. Gambar 4 foto dengan filter (HANYA foto yang kena filter)
+  // 1. Gambar foto dengan filter (HANYA foto yang kena filter)
   for (const slot of frame.slots) {
-    const snap = snaps.find((s) => s.slotIndex === slot.slot_index);
+    // Beberapa slot bisa memakai foto yang sama (frame 3 foto: kolom kiri dan kanan).
+    const photoIdx = photoIndexOf(slot);
+    const snap = snaps.find((s) => s.slotIndex === photoIdx);
     if (!snap) continue;
 
     const img = await loadImg(snap.stillDataUrl);
-    const transform = slotTransforms[slot.slot_index] ?? {
+    const transform = slotTransforms[photoIdx] ?? {
       zoom: slot.default_zoom || 1,
       offsetX: slot.offset_x || 0,
       offsetY: slot.offset_y || 0,

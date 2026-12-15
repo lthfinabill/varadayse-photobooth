@@ -1,4 +1,9 @@
 import { DEFAULT_FRAMES, DEFAULT_STICKERS } from '../config/defaultAssets';
+import {
+  buildDefaultSlots,
+  inferPhotoCountFromName,
+  isPhotoCount,
+} from '../config/photoLayouts';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { FrameAsset, FrameSlotConfig, StickerAsset } from '../types/booth';
 
@@ -31,7 +36,7 @@ export const GITHUB_ASSET_CONFIG = {
   basePath: (import.meta.env.VITE_GITHUB_ASSET_PATH || 'asset').replace(/^\/+|\/+$/g, ''),
 };
 
-export const DEFAULT_4R_SLOTS: FrameSlotConfig[] = DEFAULT_FRAMES[0].slots.map((s) => ({ ...s }));
+export const DEFAULT_4R_SLOTS: FrameSlotConfig[] = buildDefaultSlots(4);
 
 function formatDisplayName(filename: string): string {
   return filename
@@ -232,6 +237,8 @@ export async function syncGitHubAssetsToSupabase(): Promise<{
           .eq('id', existing.id);
         noteError('frames', updateError);
       } else {
+        const photoCount = inferPhotoCountFromName(file.name);
+        const defaultSlots = buildDefaultSlots(photoCount);
         const { data: insertedFrame, error: insertError } = await supabase
           .from('frames')
           .insert({
@@ -241,7 +248,8 @@ export async function syncGitHubAssetsToSupabase(): Promise<{
             image_url: cdnUrl,
             canvas_width: 1200,
             canvas_height: 1800,
-            slot_count: 4,
+            slot_count: defaultSlots.length,
+            photo_count: photoCount,
             is_active: true,
             sort_order: i + 1,
             source: 'github',
@@ -254,9 +262,10 @@ export async function syncGitHubAssetsToSupabase(): Promise<{
 
         if (insertedFrame?.id) {
           const { error: slotsError } = await supabase.from('frame_slots').insert(
-            DEFAULT_4R_SLOTS.map((slot) => ({
+            defaultSlots.map((slot) => ({
               frame_id: insertedFrame.id,
               slot_index: slot.slot_index,
+              photo_index: slot.photo_index ?? slot.slot_index,
               x_percent: slot.x_percent,
               y_percent: slot.y_percent,
               width_percent: slot.width_percent,
@@ -386,10 +395,13 @@ export async function loadResolvedBoothAssets(options?: {
   ghFrames.forEach((file, idx) => {
     const existing = dbFrameByGhPath.get(file.path);
     const dbSlots = existing?.frame_slots ?? [];
+    const photoCount = isPhotoCount(existing?.photo_count)
+      ? existing.photo_count
+      : inferPhotoCountFromName(file.name);
     const sortedSlots: FrameSlotConfig[] =
       dbSlots.length > 0
         ? [...dbSlots].sort((a: any, b: any) => a.slot_index - b.slot_index)
-        : DEFAULT_4R_SLOTS;
+        : buildDefaultSlots(photoCount);
 
     mergedFrames.push({
       id: existing?.id || `gh-frame-${file.sha.slice(0, 12)}`,
@@ -398,7 +410,8 @@ export async function loadResolvedBoothAssets(options?: {
       image_url: file.url,
       canvas_width: existing?.canvas_width || 1200,
       canvas_height: existing?.canvas_height || 1800,
-      slot_count: existing?.slot_count || sortedSlots.length || 4,
+      slot_count: sortedSlots.length || existing?.slot_count || 4,
+      photo_count: photoCount,
       is_active: existing?.is_active ?? true,
       sort_order: existing?.sort_order ?? idx + 1,
       source: 'github',
@@ -421,6 +434,7 @@ export async function loadResolvedBoothAssets(options?: {
         canvas_width: row.canvas_width || 1200,
         canvas_height: row.canvas_height || 1800,
         slot_count: row.slot_count || 4,
+        photo_count: isPhotoCount(row.photo_count) ? row.photo_count : 4,
         is_active: row.is_active ?? true,
         sort_order: row.sort_order ?? mergedFrames.length + 1,
         source: row.source || 'supabase',
@@ -429,7 +443,7 @@ export async function loadResolvedBoothAssets(options?: {
         slots:
           dbSlots.length > 0
             ? [...dbSlots].sort((a: any, b: any) => a.slot_index - b.slot_index)
-            : DEFAULT_4R_SLOTS,
+            : buildDefaultSlots(isPhotoCount(row.photo_count) ? row.photo_count : 4),
       });
     }
   });

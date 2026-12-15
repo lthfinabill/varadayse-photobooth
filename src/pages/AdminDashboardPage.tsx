@@ -5,8 +5,9 @@ import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { useBooth } from '../contexts/BoothContext';
 import { SiteSeoSettings } from '../components/admin/SiteSeoSettings';
+import { PHOTO_LAYOUTS, buildDefaultSlots, inferPhotoCountFromName, isPhotoCount } from '../config/photoLayouts';
+import { PhotoCount } from '../types/booth';
 import {
-  DEFAULT_4R_SLOTS,
   GITHUB_ASSET_CONFIG,
   clearAssetsCache,
   loadResolvedBoothAssets,
@@ -37,6 +38,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [syncingGithub, setSyncingGithub] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [syncIsError, setSyncIsError] = useState(false);
+  const [newFrameLayout, setNewFrameLayout] = useState<PhotoCount>(4);
 
   const isOwner = role === 'OWNER';
   const isOwnerOrAdmin = role === 'OWNER' || role === 'ADMIN';
@@ -87,10 +89,19 @@ export const AdminDashboardPage: React.FC = () => {
     loadDashboardData(true);
   }, []);
 
+  const selectedFrame = frames.find((f) => f.id === selectedFrameId);
+  const selectedLayout: PhotoCount = isPhotoCount(selectedFrame?.photo_count) ? selectedFrame.photo_count : 4;
+
   useEffect(() => {
     if (!selectedFrameId) return;
+    const layoutCount: PhotoCount = isPhotoCount(frames.find((f) => f.id === selectedFrameId)?.photo_count)
+      ? frames.find((f) => f.id === selectedFrameId)!.photo_count
+      : 4;
+    const defaults = () =>
+      buildDefaultSlots(layoutCount).map((slot) => ({ ...slot, frame_id: selectedFrameId }));
+
     if (selectedFrameId.startsWith('default-') || selectedFrameId.startsWith('gh-frame-')) {
-      setSlots(DEFAULT_4R_SLOTS.map((s) => ({ ...s, frame_id: selectedFrameId })));
+      setSlots(defaults());
       return;
     }
     supabase
@@ -102,10 +113,11 @@ export const AdminDashboardPage: React.FC = () => {
         if (data && data.length > 0) {
           setSlots(data);
         } else {
-          setSlots(DEFAULT_4R_SLOTS.map((s) => ({ ...s, frame_id: selectedFrameId })));
+          setSlots(defaults());
         }
       });
-  }, [selectedFrameId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedFrameId, selectedFrame?.photo_count]);
 
   const handleManualSyncGithub = async () => {
     setSyncingGithub(true);
@@ -142,6 +154,7 @@ export const AdminDashboardPage: React.FC = () => {
       canvas_width: frame.canvas_width || 1200,
       canvas_height: frame.canvas_height || 1800,
       slot_count: frame.slot_count || 4,
+      photo_count: isPhotoCount(frame.photo_count) ? frame.photo_count : 4,
       is_active: frame.is_active,
       sort_order: Number(frame.sort_order) || 0,
       source: frame.source || 'github',
@@ -194,6 +207,8 @@ export const AdminDashboardPage: React.FC = () => {
     if (upErr) return alert(upErr.message);
 
     const { data: pub } = supabase.storage.from('frames').getPublicUrl(path);
+    const layout = newFrameLayout ?? inferPhotoCountFromName(file.name);
+    const defaultSlots = buildDefaultSlots(layout);
     const { data: newFrame } = await supabase
       .from('frames')
       .insert({
@@ -201,22 +216,103 @@ export const AdminDashboardPage: React.FC = () => {
         category: '4R Strip',
         image_path: path,
         image_url: pub.publicUrl,
+        slot_count: defaultSlots.length,
+        photo_count: layout,
         source: 'supabase',
       })
       .select()
       .single();
 
     if (newFrame) {
-      await supabase.from('frame_slots').insert([
-        { frame_id: newFrame.id, slot_index: 1, x_percent: 7.2, y_percent: 5.151, width_percent: 38.4, height_percent: 36.9449 },
-        { frame_id: newFrame.id, slot_index: 2, x_percent: 54.6667, y_percent: 5.151, width_percent: 38.1333, height_percent: 36.9449 },
-        { frame_id: newFrame.id, slot_index: 3, x_percent: 7.2, y_percent: 48.135, width_percent: 38.4, height_percent: 36.9449 },
-        { frame_id: newFrame.id, slot_index: 4, x_percent: 54.6667, y_percent: 48.135, width_percent: 38.1333, height_percent: 36.9449 },
-      ]);
+      await supabase.from('frame_slots').insert(
+        defaultSlots.map((slot) => ({
+          frame_id: newFrame.id,
+          slot_index: slot.slot_index,
+          photo_index: slot.photo_index ?? slot.slot_index,
+          x_percent: slot.x_percent,
+          y_percent: slot.y_percent,
+          width_percent: slot.width_percent,
+          height_percent: slot.height_percent,
+          aspect_ratio: slot.aspect_ratio,
+        }))
+      );
       clearAssetsCache();
       await loadDashboardData(false);
       await refreshAssets();
     }
+  };
+
+  /** Ganti layout 3 foto / 4 foto sebuah frame. Posisi slot direset ke default layout baru. */
+  const handleChangePhotoLayout = async (frame: any, count: PhotoCount) => {
+    if (frame.photo_count === count) return;
+    if (String(frame.id).startsWith('default-')) {
+      alert('Frame bawaan tidak bisa diubah layout-nya. Upload frame sendiri atau sinkronkan dari GitHub.');
+      return;
+    }
+    const ok = window.confirm(
+      `Ganti layout "${frame.name}" ke ${PHOTO_LAYOUTS[count].title}?\n\n` +
+        `Susunan: ${PHOTO_LAYOUTS[count].arrangement}.\n` +
+        'Posisi slot akan direset ke posisi default layout ini (atur ulang lewat tab Slot jika perlu).'
+    );
+    if (!ok) return;
+
+    const defaultSlots = buildDefaultSlots(count);
+    const payload = {
+      name: frame.name,
+      category: frame.category || '4R Strip',
+      image_path: frame.github_path || frame.image_path || 'github',
+      image_url: frame.image_url,
+      canvas_width: frame.canvas_width || 1200,
+      canvas_height: frame.canvas_height || 1800,
+      slot_count: defaultSlots.length,
+      photo_count: count,
+      is_active: frame.is_active,
+      sort_order: Number(frame.sort_order) || 0,
+      source: frame.source || 'github',
+      github_path: frame.github_path || null,
+      github_sha: frame.github_sha || null,
+    };
+
+    let frameId: string | null = String(frame.id);
+    if (frame.github_path) {
+      const { data, error } = await supabase
+        .from('frames')
+        .upsert(payload, { onConflict: 'github_path' })
+        .select('id')
+        .single();
+      if (error || !data?.id) return alert(`Gagal menyimpan layout: ${error?.message ?? 'frame tidak ditemukan'}`);
+      frameId = data.id;
+    } else {
+      // Hanya ubah kolom layout agar image_path (path storage) tidak tertimpa.
+      const { error } = await supabase
+        .from('frames')
+        .update({ photo_count: count, slot_count: defaultSlots.length })
+        .eq('id', frame.id);
+      if (error) return alert(`Gagal menyimpan layout: ${error.message}`);
+    }
+
+    await supabase.from('frame_slots').delete().eq('frame_id', frameId);
+    const { error: slotsError } = await supabase.from('frame_slots').insert(
+      defaultSlots.map((slot) => ({
+        frame_id: frameId,
+        slot_index: slot.slot_index,
+        photo_index: slot.photo_index ?? slot.slot_index,
+        x_percent: slot.x_percent,
+        y_percent: slot.y_percent,
+        width_percent: slot.width_percent,
+        height_percent: slot.height_percent,
+        aspect_ratio: slot.aspect_ratio,
+        default_zoom: slot.default_zoom,
+        offset_x: slot.offset_x,
+        offset_y: slot.offset_y,
+        rotation_deg: slot.rotation_deg,
+      }))
+    );
+    if (slotsError) alert(`Layout tersimpan, tetapi slot gagal dibuat: ${slotsError.message}`);
+
+    clearAssetsCache();
+    await loadDashboardData(false);
+    await refreshAssets();
   };
 
   const handleUploadSticker = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -246,6 +342,7 @@ export const AdminDashboardPage: React.FC = () => {
         {
           frame_id: selectedFrameId,
           slot_index: slot.slot_index,
+          photo_index: slot.photo_index ?? slot.slot_index,
           x_percent: slot.x_percent,
           y_percent: slot.y_percent,
           width_percent: slot.width_percent,
@@ -260,6 +357,7 @@ export const AdminDashboardPage: React.FC = () => {
       await supabase
         .from('frame_slots')
         .update({
+          photo_index: slot.photo_index ?? slot.slot_index,
           x_percent: slot.x_percent,
           y_percent: slot.y_percent,
           width_percent: slot.width_percent,
@@ -367,6 +465,17 @@ export const AdminDashboardPage: React.FC = () => {
                   <RefreshCw className={`w-3.5 h-3.5 ${syncingGithub ? 'animate-spin' : ''}`} />
                   <span>{syncingGithub ? 'Syncing...' : 'Sync GitHub'}</span>
                 </button>
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                  <span>Frame baru untuk</span>
+                  <select
+                    value={newFrameLayout}
+                    onChange={(e) => setNewFrameLayout(Number(e.target.value) as PhotoCount)}
+                    className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-xs"
+                  >
+                    <option value={4}>4 Photo</option>
+                    <option value={3}>3 Photo</option>
+                  </select>
+                </label>
                 <input type="file" accept="image/png" onChange={handleUploadFrame} className="text-xs" />
               </div>
             </div>
@@ -376,8 +485,13 @@ export const AdminDashboardPage: React.FC = () => {
                 <div key={f.id} className="bg-[#D9D9D9] p-3 border-2 border-[#3D3D3F] flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-[#3D3D3F] text-[#E9ECE9]">
-                        {f.source || 'github'}
+                      <span className="flex items-center gap-1">
+                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-[#3D3D3F] text-[#E9ECE9]">
+                          {f.source || 'github'}
+                        </span>
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 bg-[#8B1232] text-[#E9ECE9]">
+                          {f.photo_count ?? 4} foto
+                        </span>
                       </span>
                       <span className="text-[10px] text-[#3D3D3F]">#{f.sort_order ?? idx + 1}</span>
                     </div>
@@ -420,6 +534,23 @@ export const AdminDashboardPage: React.FC = () => {
                           className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
                         />
                       </div>
+                      <label className="flex flex-col gap-0.5">
+                        <span className="text-[10px] font-bold">Layout Foto</span>
+                        <select
+                          value={f.photo_count ?? 4}
+                          disabled={!isOwnerOrAdmin || String(f.id).startsWith('default-')}
+                          onChange={(e) => handleChangePhotoLayout(f, Number(e.target.value) as PhotoCount)}
+                          title={
+                            String(f.id).startsWith('default-')
+                              ? 'Frame bawaan tidak bisa diubah layout-nya'
+                              : 'Pilih untuk sesi 3 foto atau 4 foto'
+                          }
+                          className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
+                        >
+                          <option value={4}>4 Photo (2 kiri + 2 kanan)</option>
+                          <option value={3}>3 Photo (3 kiri + 3 kanan)</option>
+                        </select>
+                      </label>
                     </div>
                   </div>
 
@@ -482,15 +613,75 @@ export const AdminDashboardPage: React.FC = () => {
             >
               {frames.map((f) => (
                 <option key={f.id} value={f.id}>
-                  {f.name}
+                  {f.name} ({f.photo_count ?? 4} foto)
                 </option>
               ))}
             </select>
 
+            {selectedFrame && (
+              <div className="bg-[#E9ECE9] border-2 border-[#3D3D3F] p-3 text-xs space-y-2">
+                <div>
+                  <strong>Layout: {PHOTO_LAYOUTS[selectedLayout].title}</strong> —{' '}
+                  {PHOTO_LAYOUTS[selectedLayout].arrangement}.
+                </div>
+                {selectedLayout === 3 && (
+                  <div className="text-[#3D3D3F]">
+                    Slot 1–3 ada di kolom kiri dan slot 4–6 di kolom kanan. Slot yang diisi nomor foto yang
+                    sama akan menampilkan foto yang sama, dan geser/zoom di editor berlaku untuk keduanya.
+                  </div>
+                )}
+                {isOwnerOrAdmin && (
+                  <button
+                    onClick={() => {
+                      if (!window.confirm('Kembalikan semua slot ke posisi default layout ini? (belum disimpan)')) return;
+                      setSlots(
+                        buildDefaultSlots(selectedLayout).map((slot, i) => ({
+                          ...slots[i],
+                          ...slot,
+                          id: slots[i]?.id ?? slot.id,
+                          frame_id: selectedFrameId,
+                        }))
+                      );
+                    }}
+                    className="btn-pop bg-[#382F29] text-[#E9ECE9] px-3 py-1.5 text-xs font-bold"
+                  >
+                    Reset posisi ke default {PHOTO_LAYOUTS[selectedLayout].title}
+                  </button>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {slots.map((slot, i) => (
                 <div key={slot.id || slot.slot_index} className="bg-[#D9D9D9] p-4 border-2 border-[#3D3D3F] space-y-2">
-                  <div className="font-bold text-sm">Slot Foto #{slot.slot_index}</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-bold text-sm">
+                      Slot #{slot.slot_index}
+                      {selectedLayout === 3 && (
+                        <span className="ml-1.5 text-[10px] font-semibold text-[#3D3D3F]">
+                          ({slot.slot_index <= 3 ? 'kiri' : 'kanan'})
+                        </span>
+                      )}
+                    </div>
+                    <label className="flex items-center gap-1 text-xs font-semibold">
+                      <span>Diisi Foto</span>
+                      <select
+                        value={slot.photo_index ?? slot.slot_index}
+                        onChange={(e) => {
+                          const copy = [...slots];
+                          copy[i] = { ...slot, photo_index: Number(e.target.value) };
+                          setSlots(copy);
+                        }}
+                        className="bg-[#E9ECE9] px-1.5 py-0.5 border border-[#3D3D3F]"
+                      >
+                        {Array.from({ length: selectedLayout }, (_, n) => n + 1).map((n) => (
+                          <option key={n} value={n}>
+                            #{n}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     {(['x_percent', 'y_percent', 'width_percent', 'height_percent', 'default_zoom'] as const).map(
                       (field) => (
@@ -707,16 +898,48 @@ export const AdminDashboardPage: React.FC = () => {
                   className="w-full mt-1 p-2 bg-[#E9ECE9] border border-[#3D3D3F]"
                 />
               </label>
+              <div className="block">
+                <span className="font-bold">Pilihan Jumlah Foto di Halaman "Choose your Option"</span>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {([4, 3] as PhotoCount[]).map((count) => {
+                    const key = count === 4 ? 'enable_4_photo' : 'enable_3_photo';
+                    const enabled = settings[key] !== false;
+                    return (
+                      <button
+                        key={count}
+                        type="button"
+                        disabled={!isOwner}
+                        onClick={() => setSettings({ ...settings, [key]: !enabled })}
+                        className={`btn-pop px-3 py-1.5 font-bold text-[#E9ECE9] ${
+                          enabled ? 'bg-[#4D674F]' : 'bg-[#3D3D3F]'
+                        }`}
+                      >
+                        {PHOTO_LAYOUTS[count].title}: {enabled ? 'Aktif' : 'Nonaktif'}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-1 text-[11px] text-[#3D3D3F]">
+                  Jika hanya satu yang aktif, tamu langsung masuk ke sesi foto tanpa memilih. Jika keduanya
+                  dimatikan, keduanya tetap tampil.
+                </p>
+              </div>
               {isOwner ? (
                 <button
                   onClick={async () => {
-                    await supabase
+                    const { error } = await supabase
                       .from('app_settings')
                       .update({
                         countdown_seconds: settings.countdown_seconds,
                         retention_days: settings.retention_days,
+                        enable_3_photo: settings.enable_3_photo !== false,
+                        enable_4_photo: settings.enable_4_photo !== false,
                       })
                       .eq('id', 1);
+                    if (error) {
+                      alert(`Gagal menyimpan: ${error.message}\n\nPastikan migration 005_photo_layouts.sql sudah dijalankan di Supabase.`);
+                      return;
+                    }
                     alert('Pengaturan aplikasi diperbarui.');
                   }}
                   className="btn-pop bg-[#8B1232] text-[#E9ECE9] px-4 py-2 font-bold"

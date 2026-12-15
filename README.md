@@ -6,8 +6,9 @@ A browser-based photo booth that runs on phones, tablets, and laptops with no ap
 
 ## Features
 
+- **Choose your option:** before the session guests pick a 3-photo or 4-photo set. A 4-photo frame places 2 photos on the left and 2 on the right; a 3-photo frame places the same 3 photos on both the left and the right.
 - **Three capture modes:** automatic photo strip, manual shutter, and gesture capture (hold a peace sign, detected with MediaPipe Hand Landmarker).
-- **Four photos per session** with a configurable countdown and a retake option for any slot.
+- **Three or four photos per session** with a configurable countdown and a retake option for any photo.
 - **Editor:** transparent PNG frames with per-slot configuration, filters (Original, Mono, Sepia, Vintage, Warm, Cool, Fade), stickers, and a hand-drawn signature.
 - **Exports:** individual photos, the framed strip, an animated GIF, and a ZIP package.
 - **Apple Live Photo:** each shot also records a short clip and exports a JPG + MOV pair that carries the same Apple content identifier (see [Live Photo notes](#apple-live-photo-notes)).
@@ -67,7 +68,7 @@ npm run preview  # preview the production build
 
 ## Supabase setup
 
-1. Run the SQL files in `supabase/migrations/` in order (`001` to `004`). They create the schema, row level security policies, storage buckets, the daily cleanup job, GitHub asset sync tables, and site metadata settings.
+1. Run the SQL files in `supabase/migrations/` in order (`001` to `005`). They create the schema, row level security policies, storage buckets, the daily cleanup job, GitHub asset sync tables, and site metadata settings.
 2. Deploy the edge functions in `supabase/functions/`:
    - `create-session`
    - `verify-gallery-token`
@@ -87,11 +88,14 @@ public/assets/frames/   public/assets/stickers/    # also scanned
 
 Commit and push them to the configured branch, then press **Sync GitHub** in the admin dashboard. The app reads the repository tree with two GitHub API requests and serves images through jsDelivr, pinned to the latest commit so new files appear immediately. The sync message reports how many files were found, which folders were scanned, and any problem (for example the GitHub API rate limit of 60 requests per hour per IP). If GitHub cannot be reached, the booth falls back to the last list that loaded successfully. Built-in default assets are not listed twice. Slot positions and display settings can be adjusted in the admin dashboard.
 
+Every frame is designed for either 3 or 4 photos. New frames default to 4 photos; name the file with `3photo`, `3-photo`, or `3-foto` (for example `neon-3photo.png`) to default to 3 photos, or change the **Layout Foto** of any frame in the admin dashboard. A 3-photo frame has six slots (three on each side) and the right side repeats the left photos. The built-in `Varadayse Classic 3 Photo` frame is used until you add your own.
+
 ## Routes
 
 | Path | Purpose |
 | --- | --- |
 | `/` | Home |
+| `/choose` | Choose a 3-photo or 4-photo session |
 | `/capture` | Camera and capture |
 | `/review` | Review and retake |
 | `/editor` | Frames, filters, stickers, signature, export |

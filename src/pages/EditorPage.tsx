@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
 import { LiveStripPreview } from '../components/editor/LiveStripPreview';
+import { photoSlotNumbers } from '../config/photoLayouts';
 import { useBooth } from '../contexts/BoothContext';
 import { renderHighResComposite } from '../services/exportService';
 import { buildAppleLivePhotoBundle } from '../services/livePhotoService';
@@ -56,7 +57,8 @@ export const EditorPage: React.FC = () => {
   const navigate = useNavigate();
   const {
     snaps,
-    frames,
+    availableFrames,
+    photoCount,
     stickers: availableStickers,
     filters,
     selectedFrame,
@@ -314,7 +316,7 @@ export const EditorPage: React.FC = () => {
                     <span className="text-[10px] text-[#D9D9D9]">(Seret foto di preview)</span>
                   </div>
                   <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4].map((num) => (
+                    {photoSlotNumbers(photoCount ?? 4).map((num) => (
                       <button
                         key={num}
                         onClick={() => setActiveSlotForAdjust(num)}
@@ -523,7 +525,7 @@ export const EditorPage: React.FC = () => {
             <div className="px-4 py-3 h-[370px] overflow-y-auto">
               {activeTab === 'frame' && (
                 <div className="grid grid-cols-2 gap-4">
-                  {frames.map((frame) => (
+                  {availableFrames.map((frame) => (
                     <button
                       key={frame.id}
                       onClick={() => setSelectedFrame(frame)}
