@@ -262,9 +262,9 @@ export const FinalResultPage: React.FC = () => {
             </button>
           </div>
         </div>
-
-        <LiveTimeBadge />
       </main>
+
+      <LiveTimeBadge />
     </div>
   );
 };

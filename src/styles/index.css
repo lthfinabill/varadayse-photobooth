@@ -13,6 +13,12 @@
     font-family: 'Sora', system-ui, -apple-system, sans-serif;
   }
 
+  /* Selalu sisakan lajur scrollbar supaya lebar halaman sama di semua page
+     (header, logo, dan footer tidak bergeser saat halaman jadi bisa di-scroll). */
+  html {
+    overflow-y: scroll;
+  }
+
   html,
   body,
   #root {
