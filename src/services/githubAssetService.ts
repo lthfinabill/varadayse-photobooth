@@ -2,20 +2,30 @@ import { DEFAULT_FRAMES, DEFAULT_STICKERS } from '../config/defaultAssets';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { FrameAsset, FrameSlotConfig, StickerAsset } from '../types/booth';
 
-interface GitHubContentItem {
+interface GitHubAssetFile {
   name: string;
   path: string;
   sha: string;
-  type: 'file' | 'dir';
-  download_url: string | null;
+  /** URL gambar (jsDelivr yang dikunci ke commit terbaru, sehingga tidak kena cache branch). */
+  url: string;
+}
+
+export interface GitHubScanResult {
+  frames: GitHubAssetFile[];
+  stickers: GitHubAssetFile[];
+  /** Folder yang dipindai. */
+  folders: string[];
+  /** Masalah yang ditemukan (rate limit, repo/branch salah, dsb). Kosong jika semuanya lancar. */
+  issues: string[];
 }
 
 const IMAGE_EXT_REGEX = /\.(png|webp|jpg|jpeg|svg)$/i;
 const CACHE_KEY = 'varaday6e_github_assets_cache_v1';
+const LAST_GOOD_KEY = 'varaday6e_github_assets_last_good_v1';
 const CACHE_TTL_MS = 3 * 60 * 1000;
 
 export const GITHUB_ASSET_CONFIG = {
-  owner: (import.meta.env.VITE_GITHUB_OWNER || '').trim(),
+  owner: (import.meta.env.VITE_GITHUB_OWNER || 'lthfinabill').trim(),
   repo: (import.meta.env.VITE_GITHUB_REPO || 'varadayse-photobooth').trim(),
   branch: (import.meta.env.VITE_GITHUB_BRANCH || 'main').trim(),
   basePath: (import.meta.env.VITE_GITHUB_ASSET_PATH || 'asset').replace(/^\/+|\/+$/g, ''),
@@ -31,40 +41,134 @@ function formatDisplayName(filename: string): string {
     .trim();
 }
 
-export function buildGitHubCdnUrl(repoPath: string, fallbackUrl?: string | null): string {
-  const { owner, repo, branch } = GITHUB_ASSET_CONFIG;
-  if (!owner || !repo) {
-    return fallbackUrl || '';
-  }
-  const cleanPath = repoPath.replace(/^\/+/, '');
-  return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${cleanPath}`;
+function encodeRepoPath(repoPath: string): string {
+  return repoPath
+    .replace(/^\/+/, '')
+    .split('/')
+    .map(encodeURIComponent)
+    .join('/');
 }
 
-async function fetchGitHubFolderFiles(folderCandidates: string[]): Promise<GitHubContentItem[]> {
+export function buildGitHubCdnUrl(repoPath: string, ref?: string): string {
   const { owner, repo, branch } = GITHUB_ASSET_CONFIG;
-  if (!owner || !repo) return [];
+  return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${ref || branch}/${encodeRepoPath(repoPath)}`;
+}
 
-  for (const folder of folderCandidates) {
-    const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${folder}?ref=${encodeURIComponent(
-      branch
-    )}`;
-    try {
-      const res = await fetch(apiUrl, {
-        headers: { Accept: 'application/vnd.github.v3+json' },
-      });
-      if (!res.ok) continue;
-      const json: unknown = await res.json();
-      if (!Array.isArray(json)) continue;
+/** Folder yang dipindai. `public/assets/...` ikut dipindai karena sering dipakai untuk upload. */
+export function getAssetFolders() {
+  const base = GITHUB_ASSET_CONFIG.basePath;
+  return {
+    frameFolders: [`${base}/frame`, `${base}/frames`, 'public/assets/frames'],
+    stickerFolders: [`${base}/sticker`, `${base}/stickers`, 'public/assets/stickers'],
+  };
+}
 
-      return (json as GitHubContentItem[]).filter(
-        (item) => item.type === 'file' && IMAGE_EXT_REGEX.test(item.name)
-      );
-    } catch {
-      // Coba kandidat folder berikutnya
+/** Aset bawaan aplikasi (di public/) tidak ditampilkan dobel sebagai aset GitHub. */
+function isBuiltInAsset(repoPath: string): boolean {
+  if (!repoPath.startsWith('public/')) return false;
+  const publicUrl = `/${repoPath.slice('public/'.length)}`;
+  return (
+    DEFAULT_FRAMES.some((f) => f.image_url === publicUrl) ||
+    DEFAULT_STICKERS.some((st) => st.image_url === publicUrl)
+  );
+}
+
+type GitHubJson = { ok: true; data: any } | { ok: false; issue: string };
+
+async function githubJson(url: string): Promise<GitHubJson> {
+  const { owner, repo, branch } = GITHUB_ASSET_CONFIG;
+  try {
+    const res = await fetch(url, { headers: { Accept: 'application/vnd.github+json' } });
+    if (res.ok) return { ok: true, data: await res.json() };
+
+    if (res.status === 403 || res.status === 429) {
+      const reset = Number(res.headers.get('x-ratelimit-reset'));
+      const when = reset
+        ? new Date(reset * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+        : null;
+      return {
+        ok: false,
+        issue: `Batas GitHub API tercapai${when ? `, coba lagi sekitar ${when}` : ''}.`,
+      };
     }
+    if (res.status === 404) {
+      return {
+        ok: false,
+        issue: `Repo atau branch tidak ditemukan (${owner}/${repo}@${branch}). Cek VITE_GITHUB_OWNER, VITE_GITHUB_REPO, dan VITE_GITHUB_BRANCH.`,
+      };
+    }
+    return { ok: false, issue: `GitHub API membalas status ${res.status}.` };
+  } catch {
+    return { ok: false, issue: 'Tidak bisa menghubungi GitHub (cek koneksi internet).' };
   }
+}
 
-  return [];
+/**
+ * Memindai seluruh folder aset dengan 2 request saja (tree + commit terbaru), jadi jauh lebih
+ * hemat dibanding satu request per folder terhadap batas 60 request/jam GitHub API.
+ */
+export async function scanGitHubAssets(): Promise<GitHubScanResult> {
+  const { owner, repo, branch } = GITHUB_ASSET_CONFIG;
+  const { frameFolders, stickerFolders } = getAssetFolders();
+  const folders = [...frameFolders, ...stickerFolders];
+  const base: GitHubScanResult = { frames: [], stickers: [], folders, issues: [] };
+
+  const treeRes = await githubJson(
+    `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`
+  );
+  if (!treeRes.ok) return { ...base, issues: [treeRes.issue] };
+
+  // Kunci URL gambar ke commit terbaru agar file baru langsung muncul (jsDelivr menyimpan cache branch hingga 12 jam).
+  const commitRes = await githubJson(
+    `https://api.github.com/repos/${owner}/${repo}/commits/${encodeURIComponent(branch)}`
+  );
+  const ref = commitRes.ok && typeof commitRes.data?.sha === 'string' ? commitRes.data.sha : branch;
+
+  const tree: Array<{ path: string; type: string; sha: string }> = treeRes.data?.tree ?? [];
+  const issues: string[] = [];
+  if (treeRes.data?.truncated) issues.push('Daftar file GitHub terlalu besar dan terpotong.');
+
+  const pick = (dirs: string[]): GitHubAssetFile[] => {
+    const seen = new Set<string>();
+    const out: GitHubAssetFile[] = [];
+    for (const dir of dirs) {
+      for (const item of tree) {
+        if (item.type !== 'blob' || !IMAGE_EXT_REGEX.test(item.path)) continue;
+        const slash = item.path.lastIndexOf('/');
+        if (item.path.slice(0, slash) !== dir) continue;
+        if (seen.has(item.path) || isBuiltInAsset(item.path)) continue;
+        seen.add(item.path);
+        out.push({
+          name: item.path.slice(slash + 1),
+          path: item.path,
+          sha: item.sha,
+          url: buildGitHubCdnUrl(item.path, ref),
+        });
+      }
+    }
+    return out;
+  };
+
+  return { frames: pick(frameFolders), stickers: pick(stickerFolders), folders, issues };
+}
+
+type LastGood = { frames: GitHubAssetFile[]; stickers: GitHubAssetFile[] };
+
+function readLastGood(): LastGood | null {
+  try {
+    const raw = localStorage.getItem(LAST_GOOD_KEY);
+    return raw ? (JSON.parse(raw) as LastGood) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLastGood(value: LastGood) {
+  try {
+    localStorage.setItem(LAST_GOOD_KEY, JSON.stringify(value));
+  } catch {
+    // Abaikan jika storage dibatasi
+  }
 }
 
 export function clearAssetsCache() {
@@ -78,16 +182,27 @@ export function clearAssetsCache() {
 export async function syncGitHubAssetsToSupabase(): Promise<{
   framesFound: number;
   stickersFound: number;
+  folders: string[];
+  issues: string[];
 }> {
-  const base = GITHUB_ASSET_CONFIG.basePath;
-  const [ghFrames, ghStickers] = await Promise.all([
-    fetchGitHubFolderFiles([`${base}/frame`, `${base}/frames`]),
-    fetchGitHubFolderFiles([`${base}/sticker`, `${base}/stickers`]),
-  ]);
+  const scan = await scanGitHubAssets();
+  const ghFrames = scan.frames;
+  const ghStickers = scan.stickers;
+  const issues = [...scan.issues];
+  const noteError = (label: string, error: { message?: string } | null | undefined) => {
+    const text = `Supabase (${label}): ${error?.message ?? 'gagal menyimpan'}`;
+    if (error && !issues.includes(text)) issues.push(text);
+  };
+  const result = () => ({
+    framesFound: ghFrames.length,
+    stickersFound: ghStickers.length,
+    folders: scan.folders,
+    issues,
+  });
 
   if (!isSupabaseConfigured) {
     clearAssetsCache();
-    return { framesFound: ghFrames.length, stickersFound: ghStickers.length };
+    return result();
   }
 
   // Sinkronkan Frame dari GitHub ke Supabase (tanpa menimpa nama/status yang sudah diedit Admin)
@@ -102,11 +217,11 @@ export async function syncGitHubAssetsToSupabase(): Promise<{
 
     for (let i = 0; i < ghFrames.length; i++) {
       const file = ghFrames[i];
-      const cdnUrl = buildGitHubCdnUrl(file.path, file.download_url);
+      const cdnUrl = file.url;
       const existing = existingByPath.get(file.path);
 
       if (existing) {
-        await supabase
+        const { error: updateError } = await supabase
           .from('frames')
           .update({
             image_url: cdnUrl,
@@ -115,8 +230,9 @@ export async function syncGitHubAssetsToSupabase(): Promise<{
             source: 'github',
           })
           .eq('id', existing.id);
+        noteError('frames', updateError);
       } else {
-        const { data: insertedFrame } = await supabase
+        const { data: insertedFrame, error: insertError } = await supabase
           .from('frames')
           .insert({
             name: formatDisplayName(file.name),
@@ -134,9 +250,10 @@ export async function syncGitHubAssetsToSupabase(): Promise<{
           })
           .select('id')
           .single();
+        noteError('frames', insertError);
 
         if (insertedFrame?.id) {
-          await supabase.from('frame_slots').insert(
+          const { error: slotsError } = await supabase.from('frame_slots').insert(
             DEFAULT_4R_SLOTS.map((slot) => ({
               frame_id: insertedFrame.id,
               slot_index: slot.slot_index,
@@ -151,6 +268,7 @@ export async function syncGitHubAssetsToSupabase(): Promise<{
               rotation_deg: slot.rotation_deg,
             }))
           );
+          noteError('frame_slots', slotsError);
         }
       }
     }
@@ -168,11 +286,11 @@ export async function syncGitHubAssetsToSupabase(): Promise<{
 
     for (let i = 0; i < ghStickers.length; i++) {
       const file = ghStickers[i];
-      const cdnUrl = buildGitHubCdnUrl(file.path, file.download_url);
+      const cdnUrl = file.url;
       const existing = existingByPath.get(file.path);
 
       if (existing) {
-        await supabase
+        const { error: updateError } = await supabase
           .from('stickers')
           .update({
             image_url: cdnUrl,
@@ -181,8 +299,9 @@ export async function syncGitHubAssetsToSupabase(): Promise<{
             source: 'github',
           })
           .eq('id', existing.id);
+        noteError('stickers', updateError);
       } else {
-        await supabase.from('stickers').insert({
+        const { error: insertError } = await supabase.from('stickers').insert({
           name: formatDisplayName(file.name),
           category: 'Editorial',
           image_path: file.path,
@@ -193,12 +312,13 @@ export async function syncGitHubAssetsToSupabase(): Promise<{
           github_path: file.path,
           github_sha: file.sha,
         });
+        noteError('stickers', insertError);
       }
     }
   }
 
   clearAssetsCache();
-  return { framesFound: ghFrames.length, stickersFound: ghStickers.length };
+  return result();
 }
 
 export async function loadResolvedBoothAssets(options?: {
@@ -229,10 +349,8 @@ export async function loadResolvedBoothAssets(options?: {
     }
   }
 
-  const base = GITHUB_ASSET_CONFIG.basePath;
-  const [ghFrames, ghStickers, remoteFramesRes, remoteStickersRes] = await Promise.all([
-    fetchGitHubFolderFiles([`${base}/frame`, `${base}/frames`]),
-    fetchGitHubFolderFiles([`${base}/sticker`, `${base}/stickers`]),
+  const [scan, remoteFramesRes, remoteStickersRes] = await Promise.all([
+    scanGitHubAssets(),
     isSupabaseConfigured
       ? supabase.from('frames').select('*, frame_slots(*)').order('sort_order', { ascending: true })
       : Promise.resolve({ data: null }),
@@ -240,6 +358,19 @@ export async function loadResolvedBoothAssets(options?: {
       ? supabase.from('stickers').select('*').order('sort_order', { ascending: true })
       : Promise.resolve({ data: null }),
   ]);
+
+  let ghFrames = scan.frames;
+  let ghStickers = scan.stickers;
+  if (scan.issues.length > 0 && ghFrames.length === 0 && ghStickers.length === 0) {
+    // GitHub tidak bisa dihubungi (mis. rate limit): pakai daftar terakhir yang berhasil, bukan aset bawaan.
+    const lastGood = readLastGood();
+    if (lastGood) {
+      ghFrames = lastGood.frames;
+      ghStickers = lastGood.stickers;
+    }
+  } else if (scan.issues.length === 0) {
+    writeLastGood({ frames: ghFrames, stickers: ghStickers });
+  }
 
   const dbFrames = (remoteFramesRes.data as any[] | null) ?? [];
   const dbStickers = (remoteStickersRes.data as any[] | null) ?? [];
@@ -264,7 +395,7 @@ export async function loadResolvedBoothAssets(options?: {
       id: existing?.id || `gh-frame-${file.sha.slice(0, 12)}`,
       name: existing?.name || formatDisplayName(file.name),
       category: existing?.category || '4R Strip',
-      image_url: buildGitHubCdnUrl(file.path, file.download_url),
+      image_url: file.url,
       canvas_width: existing?.canvas_width || 1200,
       canvas_height: existing?.canvas_height || 1800,
       slot_count: existing?.slot_count || sortedSlots.length || 4,
@@ -317,7 +448,7 @@ export async function loadResolvedBoothAssets(options?: {
       id: existing?.id || `gh-sticker-${file.sha.slice(0, 12)}`,
       name: existing?.name || formatDisplayName(file.name),
       category: existing?.category || 'Editorial',
-      image_url: buildGitHubCdnUrl(file.path, file.download_url),
+      image_url: file.url,
       is_active: existing?.is_active ?? true,
       sort_order: existing?.sort_order ?? idx + 1,
       source: 'github',

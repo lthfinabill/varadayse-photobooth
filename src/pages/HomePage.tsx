@@ -34,7 +34,7 @@ export const HomePage: React.FC = () => {
         <div className="relative w-full flex flex-col items-center mb-12 md:mb-16 select-none">
           <img
             src="/assets/logos/varadayse-home-black.svg"
-            alt="VARADAY6E"
+            alt="VARADAYSE"
             className="relative z-10 w-full max-w-[340px] sm:max-w-[580px] md:max-w-[860px] lg:max-w-[1040px] h-auto mx-auto"
           />
 

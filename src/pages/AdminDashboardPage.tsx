@@ -36,6 +36,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [admins, setAdmins] = useState<any[]>([]);
   const [syncingGithub, setSyncingGithub] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [syncIsError, setSyncIsError] = useState(false);
 
   const isOwner = role === 'OWNER';
   const isOwnerOrAdmin = role === 'OWNER' || role === 'ADMIN';
@@ -113,10 +114,19 @@ export const AdminDashboardPage: React.FC = () => {
       const res = await syncGitHubAssetsToSupabase();
       await loadDashboardData(false);
       await refreshAssets();
-      setSyncNotice(
-        `Sinkronisasi selesai: ${res.framesFound} frame & ${res.stickersFound} sticker ditemukan di GitHub.`
-      );
+      const parts = [
+        `Sinkronisasi selesai: ${res.framesFound} frame & ${res.stickersFound} sticker ditemukan di GitHub.`,
+      ];
+      if (res.framesFound + res.stickersFound === 0 && res.issues.length === 0) {
+        parts.push(
+          `Tidak ada file gambar (.png, .webp, .jpg, .svg) di folder ${res.folders.join(', ')} pada branch ${GITHUB_ASSET_CONFIG.branch}. Pastikan file sudah ter-commit ke branch tersebut.`
+        );
+      }
+      if (res.issues.length > 0) parts.push(`Masalah: ${res.issues.join(' | ')}`);
+      setSyncIsError(res.issues.length > 0 || res.framesFound + res.stickersFound === 0);
+      setSyncNotice(parts.join(' '));
     } catch (err) {
+      setSyncIsError(true);
       setSyncNotice(`Gagal sinkronisasi: ${(err as Error).message}`);
     } finally {
       setSyncingGithub(false);
@@ -336,10 +346,16 @@ export const AdminDashboardPage: React.FC = () => {
               <div>
                 <div className="font-bold text-sm">Auto-Sync GitHub Folder & Upload Frame</div>
                 <div className="text-[11px] text-[#3D3D3F]">
-                  Folder GitHub: <strong>{githubFolderLabel}/frame</strong>
+                  Folder GitHub: <strong>{githubFolderLabel}/frame</strong> (atau <strong>public/assets/frames</strong>)
                 </div>
                 {syncNotice && (
-                  <div className="text-[11px] font-semibold text-[#4D674F] mt-1">{syncNotice}</div>
+                  <div
+                    className={`text-[11px] font-semibold mt-1 ${
+                      syncIsError ? 'text-[#8B1232]' : 'text-[#4D674F]'
+                    }`}
+                  >
+                    {syncNotice}
+                  </div>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -515,10 +531,16 @@ export const AdminDashboardPage: React.FC = () => {
               <div>
                 <div className="font-bold text-sm">Auto-Sync GitHub Folder & Upload Sticker</div>
                 <div className="text-[11px] text-[#3D3D3F]">
-                  Folder GitHub: <strong>{githubFolderLabel}/sticker</strong>
+                  Folder GitHub: <strong>{githubFolderLabel}/sticker</strong> (atau <strong>public/assets/stickers</strong>)
                 </div>
                 {syncNotice && (
-                  <div className="text-[11px] font-semibold text-[#4D674F] mt-1">{syncNotice}</div>
+                  <div
+                    className={`text-[11px] font-semibold mt-1 ${
+                      syncIsError ? 'text-[#8B1232]' : 'text-[#4D674F]'
+                    }`}
+                  >
+                    {syncNotice}
+                  </div>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">

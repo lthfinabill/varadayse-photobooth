@@ -30,7 +30,7 @@ export const AdminLoginPage: React.FC = () => {
           className="w-full max-w-sm bg-[#D9D9D9] p-6 border-2 border-[#3D3D3F] shadow-vara-card space-y-4"
         >
           <div className="bg-[#8B1232] text-[#E9ECE9] px-4 py-2.5 font-bold">
-            VARADAY6E ADMIN ACCESS
+            VARADAYSE ADMIN ACCESS
           </div>
 
           {err && <p className="text-xs text-[#8B1232] font-semibold">{err}</p>}

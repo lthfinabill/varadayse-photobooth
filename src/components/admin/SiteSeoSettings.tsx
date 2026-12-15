@@ -4,7 +4,7 @@ import { SiteMetadata, applyMetadataToDOM } from '../../hooks/useSiteMetadata';
 
 export const SiteSeoSettings: React.FC = () => {
   const [form, setForm] = useState<SiteMetadata>({
-    siteTitle: 'VARADAY6E PHOTOBOOTH — Interactive Studio',
+    siteTitle: 'VARADAYSE PHOTOBOOTH — Interactive Studio',
     faviconUrl: '/favicon.png',
     metaDescription: '',
     metaKeywords: '',
@@ -96,7 +96,7 @@ export const SiteSeoSettings: React.FC = () => {
           value={form.siteTitle}
           onChange={(e) => setForm({ ...form, siteTitle: e.target.value })}
           className="w-full bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
-          placeholder="VARADAY6E PHOTOBOOTH — Interactive Studio"
+          placeholder="VARADAYSE PHOTOBOOTH — Interactive Studio"
           required
         />
       </div>

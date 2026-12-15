@@ -78,15 +78,14 @@ npm run preview  # preview the production build
 
 ## Frames and stickers
 
-Put transparent PNG, WebP, or SVG files in:
+Put transparent PNG, WebP, JPG, or SVG files directly inside one of these folders:
 
 ```
-asset/
-├── frame/     # photo strip frames
-└── sticker/   # stickers
+asset/frame/            asset/sticker/             # recommended
+public/assets/frames/   public/assets/stickers/    # also scanned
 ```
 
-Commit and push them to the configured branch. The app lists them through the GitHub API and serves them through jsDelivr. Slot positions and display settings can then be adjusted in the admin dashboard.
+Commit and push them to the configured branch, then press **Sync GitHub** in the admin dashboard. The app reads the repository tree with two GitHub API requests and serves images through jsDelivr, pinned to the latest commit so new files appear immediately. The sync message reports how many files were found, which folders were scanned, and any problem (for example the GitHub API rate limit of 60 requests per hour per IP). If GitHub cannot be reached, the booth falls back to the last list that loaded successfully. Built-in default assets are not listed twice. Slot positions and display settings can be adjusted in the admin dashboard.
 
 ## Routes
 
