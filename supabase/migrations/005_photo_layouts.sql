@@ -46,3 +46,5 @@ CROSS JOIN (VALUES
   (5, 2, 54.3000, 32.5000),
   (6, 3, 54.3000, 60.0000)
 ) AS v(slot_index, photo_index, x, y);
+
+NOTIFY pgrst, 'reload schema';
