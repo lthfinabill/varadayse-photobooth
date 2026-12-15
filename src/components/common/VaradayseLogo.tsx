@@ -19,7 +19,7 @@ export const Header: React.FC = () => {
         <Link to="/" className="flex items-center justify-center focus:outline-none">
           <img
             src="/assets/logos/varadayse-header.svg"
-            alt="VARADAY6E"
+            alt="VARADAYSE"
             width={143}
             height={24}
             className="block h-6 w-auto select-none pointer-events-none"

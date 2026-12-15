@@ -176,7 +176,7 @@ export async function buildAppleLivePhotoBundle(
       snap.liveContentUuid
     );
     const jpegBase64 = pairedJpegDataUrl.split(',')[1];
-    zip.file(`IMG_VARADAY6E_${id}.JPG`, jpegBase64, { base64: true });
+    zip.file(`IMG_VARADAYSE_${id}.JPG`, jpegBase64, { base64: true });
 
     if (snap.liveVideoBlob) {
       try {
@@ -185,7 +185,7 @@ export async function buildAppleLivePhotoBundle(
           snap.liveContentUuid,
           Boolean(snap.liveMirrored)
         );
-        zip.file(`IMG_VARADAY6E_${id}.MOV`, mov);
+        zip.file(`IMG_VARADAYSE_${id}.MOV`, mov);
       } catch (err) {
         console.warn(`[livePhoto] transcode foto ${id} gagal`, err);
         failed.push(id);
@@ -196,10 +196,10 @@ export async function buildAppleLivePhotoBundle(
   }
 
   const lines = [
-    'VARADAY6E PHOTOBOOTH — APPLE LIVE PHOTO PACKAGE',
+    'VARADAYSE PHOTOBOOTH — APPLE LIVE PHOTO PACKAGE',
     '===============================================',
     'Setiap foto memiliki pasangan file dengan ContentIdentifier UUID yang identik:',
-    '- IMG_VARADAY6E_01.JPG + IMG_VARADAY6E_01.MOV (dan seterusnya)',
+    '- IMG_VARADAYSE_01.JPG + IMG_VARADAYSE_01.MOV (dan seterusnya)',
     '',
     'Cara Menyimpan ke Apple Photos (iPhone / iPad / Mac):',
     '1. Ekstrak file ZIP ini di aplikasi Files (iOS) atau Finder (macOS).',
