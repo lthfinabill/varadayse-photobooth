@@ -1,15 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { RefreshCw, Hand } from 'lucide-react';
 import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
+import { photoSlotNumbers } from '../config/photoLayouts';
 import { useBooth } from '../contexts/BoothContext';
 import { useCamera } from '../hooks/useCamera';
 import { useLivePhotoBuffer } from '../hooks/useLivePhotoBuffer';
 import { usePeaceGesture } from '../hooks/usePeaceGesture';
 
-export const CapturePage: React.FC = () => {
+const CaptureSession: React.FC = () => {
   const navigate = useNavigate();
-  const { snaps, setSnapAtSlot, retakeTargetSlot, setRetakeTargetSlot, settings } = useBooth();
+  const { snaps, setSnapAtSlot, retakeTargetSlot, setRetakeTargetSlot, settings, photoCount } =
+    useBooth();
+  const totalPhotos = photoCount ?? 4;
+  const slotNumbers = photoSlotNumbers(totalPhotos);
 
   const {
     videoRef,
@@ -38,7 +42,7 @@ export const CapturePage: React.FC = () => {
 
   const nextSlotIndex =
     retakeTargetSlot ??
-    ([1, 2, 3, 4].find((idx) => !snaps.some((s) => s.slotIndex === idx)) || null);
+    (slotNumbers.find((idx) => !snaps.some((s) => s.slotIndex === idx)) || null);
 
   const executeShutterForSlot = useCallback(
     async (targetSlot: number) => {
@@ -131,7 +135,7 @@ export const CapturePage: React.FC = () => {
   );
 
   useEffect(() => {
-    if (retakeTargetSlot === null && snaps.length === 4 && !isCapturing) {
+    if (retakeTargetSlot === null && snaps.length >= totalPhotos && !isCapturing) {
       const doneTimeout = setTimeout(() => {
         setIsAutoMode(false);
         stopCamera();
@@ -139,7 +143,7 @@ export const CapturePage: React.FC = () => {
       }, 650);
       return () => clearTimeout(doneTimeout);
     }
-  }, [isCapturing, navigate, retakeTargetSlot, snaps.length, stopCamera]);
+  }, [isCapturing, navigate, retakeTargetSlot, snaps.length, stopCamera, totalPhotos]);
 
   useEffect(() => {
     if (!isAutoMode || isCapturing || countdown !== null || !nextSlotIndex) return;
@@ -193,7 +197,7 @@ export const CapturePage: React.FC = () => {
         <div className="flex-1 flex flex-col md:flex-row items-stretch gap-4 md:gap-6 min-h-[420px]">
           {/* 4 Indikator Foto di Sisi Kiri */}
           <div className="flex md:flex-col justify-between gap-3 md:w-[140px] shrink-0">
-            {[1, 2, 3, 4].map((num) => {
+            {slotNumbers.map((num) => {
               const captured = snaps.find((s) => s.slotIndex === num);
               const isCurrent = nextSlotIndex === num;
               return (
@@ -317,4 +321,11 @@ export const CapturePage: React.FC = () => {
       <LiveTimeBadge />
     </div>
   );
+};
+
+export const CapturePage: React.FC = () => {
+  const { photoCount } = useBooth();
+  // Belum memilih jumlah foto (mis. membuka /capture langsung): wajib lewat halaman pilihan dulu.
+  if (photoCount === null) return <Navigate to="/choose" replace />;
+  return <CaptureSession />;
 };

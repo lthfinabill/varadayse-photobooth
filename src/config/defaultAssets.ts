@@ -1,4 +1,5 @@
 import { AppSettingsConfig, FilterConfig, FrameAsset, StickerAsset } from '../types/booth';
+import { buildDefaultSlots } from './photoLayouts';
 
 export const DEFAULT_SETTINGS: AppSettingsConfig = {
   countdown_seconds: 3,
@@ -9,6 +10,8 @@ export const DEFAULT_SETTINGS: AppSettingsConfig = {
   preferred_aspect_ratio: '4:3',
   enable_gesture_capture: true,
   enable_live_photo: true,
+  enable_3_photo: true,
+  enable_4_photo: true,
 };
 
 export const DEFAULT_FRAMES: FrameAsset[] = [
@@ -20,61 +23,21 @@ export const DEFAULT_FRAMES: FrameAsset[] = [
     canvas_width: 1200,
     canvas_height: 1800,
     slot_count: 4,
+    photo_count: 4,
     is_active: true,
-    slots: [
-      {
-        id: 'slot-1',
-        slot_index: 1,
-        x_percent: 7.2,
-        y_percent: 5.151,
-        width_percent: 38.4,
-        height_percent: 36.9449,
-        aspect_ratio: '3:4',
-        default_zoom: 1,
-        offset_x: 0,
-        offset_y: 0,
-        rotation_deg: 0,
-      },
-      {
-        id: 'slot-2',
-        slot_index: 2,
-        x_percent: 54.6667,
-        y_percent: 5.151,
-        width_percent: 38.1333,
-        height_percent: 36.9449,
-        aspect_ratio: '3:4',
-        default_zoom: 1,
-        offset_x: 0,
-        offset_y: 0,
-        rotation_deg: 0,
-      },
-      {
-        id: 'slot-3',
-        slot_index: 3,
-        x_percent: 7.2,
-        y_percent: 48.135,
-        width_percent: 38.4,
-        height_percent: 36.9449,
-        aspect_ratio: '3:4',
-        default_zoom: 1,
-        offset_x: 0,
-        offset_y: 0,
-        rotation_deg: 0,
-      },
-      {
-        id: 'slot-4',
-        slot_index: 4,
-        x_percent: 54.6667,
-        y_percent: 48.135,
-        width_percent: 38.1333,
-        height_percent: 36.9449,
-        aspect_ratio: '3:4',
-        default_zoom: 1,
-        offset_x: 0,
-        offset_y: 0,
-        rotation_deg: 0,
-      },
-    ],
+    slots: buildDefaultSlots(4),
+  },
+  {
+    id: 'default-3-photo-classic',
+    name: 'Varadayse 3 Photo Classic',
+    category: '4R Strip',
+    image_url: '/assets/frames/3-photo-classic-frame.png',
+    canvas_width: 1200,
+    canvas_height: 1800,
+    slot_count: 6,
+    photo_count: 3,
+    is_active: true,
+    slots: buildDefaultSlots(3),
   },
 ];
 

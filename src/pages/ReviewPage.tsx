@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
+import { photoSlotNumbers } from '../config/photoLayouts';
 import { useBooth } from '../contexts/BoothContext';
 import { CapturedSnap } from '../types/booth';
 
@@ -54,7 +55,8 @@ const SnapPreview: React.FC<{ snap: CapturedSnap; alt: string }> = ({ snap, alt 
 
 export const ReviewPage: React.FC = () => {
   const navigate = useNavigate();
-  const { snaps, resetSession, setRetakeTargetSlot } = useBooth();
+  const { snaps, resetSession, setRetakeTargetSlot, photoCount } = useBooth();
+  const totalPhotos = photoCount ?? 4;
 
   const handleRetakeSingle = (slotIndex: number) => {
     setRetakeTargetSlot(slotIndex);
@@ -83,7 +85,7 @@ export const ReviewPage: React.FC = () => {
             Review Your Snaps! <span aria-hidden="true">📸</span>
           </h1>
           <p className="text-[11px] md:text-xs text-[#101014] max-w-2xl mx-auto mt-1.5 leading-relaxed">
-            Take a look at all 4 shots before heading to the Glam Studio!
+            Take a look at all {totalPhotos} shots before heading to the Glam Studio!
             <br className="hidden sm:inline" /> Not feeling a pose? No worries! Just hit the{' '}
             <strong className="font-bold">Retake</strong> button on any photo you want to redo.
           </p>
@@ -91,10 +93,15 @@ export const ReviewPage: React.FC = () => {
 
         <div className="flex flex-col lg:flex-row items-stretch justify-center gap-6">
           <div className="grid grid-cols-2 gap-4 sm:gap-6 flex-1 max-w-[540px] mx-auto w-full">
-            {[1, 2, 3, 4].map((slotIndex) => {
+            {photoSlotNumbers(totalPhotos).map((slotIndex) => {
               const photo = snaps.find((s) => s.slotIndex === slotIndex);
               return (
-                <div key={slotIndex} className="flex flex-col">
+                <div
+                  key={slotIndex}
+                  className={`flex flex-col ${
+                    totalPhotos === 3 && slotIndex === 3 ? 'col-span-2 w-1/2 mx-auto' : ''
+                  }`}
+                >
                   <div className="relative aspect-[4/3] bg-[#D9D9D9] rounded-2xl border-[3px] border-[#3D3D3F] overflow-hidden flex items-center justify-center">
                     {photo ? (
                       <SnapPreview snap={photo} alt={`Shot ${slotIndex}`} />

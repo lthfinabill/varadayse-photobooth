@@ -1,6 +1,11 @@
+export type PhotoCount = 3 | 4;
+
 export interface FrameSlotConfig {
   id: string;
+  /** Urutan slot di frame (unik per frame). Frame 3 foto punya 6 slot. */
   slot_index: number;
+  /** Foto ke berapa yang mengisi slot ini. Jika kosong, sama dengan slot_index. */
+  photo_index?: number | null;
   x_percent: number;
   y_percent: number;
   width_percent: number;
@@ -20,6 +25,8 @@ export interface FrameAsset {
   canvas_width: number;
   canvas_height: number;
   slot_count: number;
+  /** Frame ini dirancang untuk sesi 3 foto atau 4 foto. */
+  photo_count: PhotoCount;
   is_active: boolean;
   sort_order?: number;
   source?: 'github' | 'supabase' | 'default';
@@ -58,6 +65,9 @@ export interface AppSettingsConfig {
   preferred_aspect_ratio: string;
   enable_gesture_capture: boolean;
   enable_live_photo: boolean;
+  /** Pilihan jumlah foto di halaman pilih opsi. Kosong dianggap aktif. */
+  enable_3_photo?: boolean;
+  enable_4_photo?: boolean;
 }
 
 export interface CapturedSnap {

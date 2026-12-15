@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Stage, Layer, Image as KonvaImage, Rect, Group, Transformer } from 'react-konva';
 import Konva from 'konva';
+import { photoIndexOf } from '../../config/photoLayouts';
 import { CapturedSnap, FrameAsset, PlacedSticker, SlotTransform } from '../../types/booth';
 
 function useLoadedImage(src?: string) {
@@ -251,17 +252,19 @@ export const LiveStripPreview: React.FC<LiveStripPreviewProps> = ({
         <Layer ref={layerRef}>
           <Rect width={frame.canvas_width} height={frame.canvas_height} fill="#E9ECE9" />
 
-          {/* Lapisan 1: 4 Foto (Still selalu muncul sebagai dasar, Live Video melapisi saat frame siap) */}
-          {frame.slots.map((slot, idx) => {
-            const snap = snaps.find((s) => s.slotIndex === slot.slot_index) ?? snaps[idx];
-            const stillEl = stillSources[idx];
+          {/* Lapisan 1: Foto (Still selalu muncul sebagai dasar, Live Video melapisi saat frame siap) */}
+          {frame.slots.map((slot) => {
+            // Beberapa slot bisa memakai foto yang sama (frame 3 foto: kolom kiri dan kanan).
+            const photoIdx = photoIndexOf(slot);
+            const snap = snaps.find((s) => s.slotIndex === photoIdx) ?? snaps[photoIdx - 1];
+            const stillEl = stillSources[photoIdx - 1];
             const liveEl =
               livePhotoEnabled && snap ? readyVideoCanvases[snap.slotIndex] : undefined;
             const activeSource = liveEl || stillEl;
 
             if (!activeSource) return null;
 
-            const tr = slotTransforms[slot.slot_index] ?? {
+            const tr = slotTransforms[photoIdx] ?? {
               zoom: slot.default_zoom || 1,
               offsetX: slot.offset_x || 0,
               offsetY: slot.offset_y || 0,
@@ -289,8 +292,8 @@ export const LiveStripPreview: React.FC<LiveStripPreviewProps> = ({
                 clipY={ry}
                 clipWidth={rw}
                 clipHeight={rh}
-                onClick={() => interactive && onSelectSlot?.(slot.slot_index)}
-                onTap={() => interactive && onSelectSlot?.(slot.slot_index)}
+                onClick={() => interactive && onSelectSlot?.(photoIdx)}
+                onTap={() => interactive && onSelectSlot?.(photoIdx)}
               >
                 <KonvaImage
                   image={activeSource}
@@ -300,9 +303,9 @@ export const LiveStripPreview: React.FC<LiveStripPreviewProps> = ({
                   height={drawH}
                   draggable={interactive}
                   onDragStart={() => {
-                    onSelectSlot?.(slot.slot_index);
+                    onSelectSlot?.(photoIdx);
                     if (tr.zoom <= 1.01 && onUpdateSlotTransform) {
-                      onUpdateSlotTransform(slot.slot_index, { zoom: 1.08 });
+                      onUpdateSlotTransform(photoIdx, { zoom: 1.08 });
                     }
                   }}
                   onDragMove={(e) => {
@@ -315,7 +318,7 @@ export const LiveStripPreview: React.FC<LiveStripPreviewProps> = ({
                     const clampedY = Math.max(-maxPanY, Math.min(maxPanY, rawOffsetY));
                     e.target.x(baseCenteredX + clampedX);
                     e.target.y(baseCenteredY + clampedY);
-                    onUpdateSlotTransform(slot.slot_index, {
+                    onUpdateSlotTransform(photoIdx, {
                       offsetX: Math.round(clampedX),
                       offsetY: Math.round(clampedY),
                     });
@@ -339,7 +342,7 @@ export const LiveStripPreview: React.FC<LiveStripPreviewProps> = ({
           {interactive &&
             activeSlotForAdjust &&
             frame.slots
-              .filter((s) => s.slot_index === activeSlotForAdjust)
+              .filter((s) => photoIndexOf(s) === activeSlotForAdjust)
               .map((slot) => (
                 <Rect
                   key={`outline-${slot.slot_index}`}

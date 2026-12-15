@@ -5,6 +5,7 @@ import { BoothProvider } from './contexts/BoothContext';
 import { useSiteMetadata } from './hooks/useSiteMetadata';
 import { ProtectedAdminRoute } from './components/common/ProtectedAdminRoute';
 import { HomePage } from './pages/HomePage';
+import { ChoosePhotoCountPage } from './pages/ChoosePhotoCountPage';
 import { CapturePage } from './pages/CapturePage';
 import { ReviewPage } from './pages/ReviewPage';
 import { EditorPage } from './pages/EditorPage';
@@ -20,6 +21,7 @@ const AppContent: React.FC = () => {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/choose" element={<ChoosePhotoCountPage />} />
         <Route path="/capture" element={<CapturePage />} />
         <Route path="/review" element={<ReviewPage />} />
         <Route path="/editor" element={<EditorPage />} />
