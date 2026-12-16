@@ -110,7 +110,13 @@ Browsers cannot save a Live Photo directly, so the app exports a ZIP containing 
 - The JPG carries the Apple MakerNote content identifier.
 - The MOV is encoded to H.264 in the browser with ffmpeg.wasm and carries the `com.apple.quicktime.content.identifier` metadata with the same UUID.
 
-To import on iPhone, iPad, or Mac: extract the ZIP, select both files of a pair, and choose **Share → Save 2 Items** (or AirDrop them). Apple Photos then pairs them into a Live Photo. The first export downloads about 25 MB of ffmpeg.wasm from a CDN and takes a few seconds per photo, so an internet connection is required.
+A Live Photo is always a pair of files linked by the same identifier, and a web page cannot write one directly into the Photos library. Apple Photos only merges the pair when **both files are imported together**:
+
+1. **Mac:** extract the ZIP, then Photos → File → Import and select both files of a pair.
+2. **AirDrop:** select both files of a pair and AirDrop them to a Mac, iPhone, or iPad.
+3. **iCloud.com → Photos → Upload:** select both files of a pair.
+
+Saving the files one by one ("Save Image" / "Save Video") or with "Save 2 Items" from the Files app usually produces a separate photo and video instead of a Live Photo. The first export downloads about 25 MB of ffmpeg.wasm from a CDN and takes a few seconds per photo, so an internet connection is required. A fully automatic one-tap save on iPhone would need a native app (it must use the Photos framework to add the photo and paired video in a single request).
 
 ## Deployment
 

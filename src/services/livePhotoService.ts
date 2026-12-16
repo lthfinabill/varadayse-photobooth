@@ -221,14 +221,18 @@ export async function buildAppleLivePhotoBundle(
   const lines = [
     'VARADAYSE PHOTOBOOTH — APPLE LIVE PHOTO PACKAGE',
     '===============================================',
-    'Setiap foto memiliki pasangan file dengan ContentIdentifier UUID yang identik:',
-    '- IMG_VARADAYSE_01.JPG + IMG_VARADAYSE_01.MOV (dan seterusnya)',
+    'Satu Live Photo = SEPASANG file: foto (.JPG) + video (.MOV) dengan ID yang sama.',
+    'Contoh: IMG_VARADAYSE_01.JPG + IMG_VARADAYSE_01.MOV. Apple Photos hanya menggabungkannya',
+    'menjadi Live Photo jika KEDUA file diimpor BERSAMAAN.',
     '',
-    'Cara Menyimpan ke Apple Photos (iPhone / iPad / Mac):',
-    '1. Ekstrak file ZIP ini di aplikasi Files (iOS) atau Finder (macOS).',
-    '2. Pilih kedua file pasangan (.JPG dan .MOV) secara bersamaan.',
-    '3. Ketuk Share -> Save 2 Items (atau AirDrop ke iPhone).',
-    '4. Buka aplikasi Apple Photos: sistem iOS menggabungkan pasangan tersebut menjadi Live Photo.',
+    'Cara yang disarankan:',
+    '1. Mac: ekstrak ZIP, buka Photos -> File -> Import, lalu pilih JPG dan MOV sekaligus.',
+    '2. AirDrop: ekstrak ZIP, pilih JPG + MOV pasangannya sekaligus, lalu AirDrop ke Mac/iPhone/iPad.',
+    '3. iCloud.com -> Photos -> Upload: pilih JPG + MOV pasangannya sekaligus.',
+    '',
+    'Catatan: jika file disimpan satu per satu ("Save Image" / "Save Video") atau lewat',
+    '"Save 2 Items" dari aplikasi Files, iOS biasanya menyimpannya sebagai satu foto dan satu',
+    'video terpisah, bukan Live Photo.',
   ];
   if (failed.length > 0) {
     lines.push('', `Catatan: video untuk foto ${failed.join(', ')} gagal diproses, jadi hanya berisi JPG (bukan Live Photo).`);
