@@ -412,7 +412,7 @@ export const AdminDashboardPage: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-[#E9ECE9] text-[#101014]">
       <Header />
 
-      <div className="bg-[#382F29] text-[#E9ECE9] px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-[#382F29] text-[#E9ECE9] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-bold text-lg">VARADAYSE STUDIO ADMIN</h1>
           <p className="text-xs text-[#D9D9D9]">
@@ -427,7 +427,7 @@ export const AdminDashboardPage: React.FC = () => {
         </button>
       </div>
 
-      <nav className="bg-[#D9D9D9] px-6 py-2 flex flex-wrap gap-2 border-b-2 border-[#3D3D3F]">
+      <nav className="bg-[#D9D9D9] px-4 sm:px-6 py-2 flex gap-2 overflow-x-auto sm:flex-wrap border-b-2 border-[#3D3D3F]">
         {[
           { id: 'overview', label: 'Overview' },
           { id: 'frames', label: 'Frames' },
@@ -440,7 +440,7 @@ export const AdminDashboardPage: React.FC = () => {
           <button
             key={item.id}
             onClick={() => setTab(item.id as AdminTab)}
-            className={`btn-pop px-4 py-2 text-xs font-bold ${
+            className={`btn-pop shrink-0 whitespace-nowrap px-4 py-2 text-xs font-bold ${
               tab === item.id
                 ? 'bg-[#3D3D3F] text-[#E9ECE9]'
                 : 'bg-[#E9ECE9] text-[#101014] hover:bg-[#3D3D3F]/15'

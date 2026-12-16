@@ -103,7 +103,7 @@ export const SiteSeoSettings: React.FC = () => {
 
       <div>
         <label className="block font-bold mb-1">Favicon (Upload PNG/ICO atau Tempel URL)</label>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <img
             src={form.faviconUrl}
             alt="Favicon Preview"
@@ -113,7 +113,7 @@ export const SiteSeoSettings: React.FC = () => {
             type="text"
             value={form.faviconUrl}
             onChange={(e) => setForm({ ...form, faviconUrl: e.target.value })}
-            className="flex-1 bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
+            className="flex-1 min-w-[8rem] bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
           />
           <label className="btn-pop cursor-pointer bg-[#3D3D3F] hover:bg-[#101014] text-[#E9ECE9] px-3 py-2 text-xs font-bold shrink-0">
             {uploading ? 'Uploading...' : 'Upload File'}
@@ -151,12 +151,12 @@ export const SiteSeoSettings: React.FC = () => {
 
       <div>
         <label className="block font-bold mb-1">Banner Preview Link / Social Share (OG Image)</label>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
             value={form.ogImageUrl}
             onChange={(e) => setForm({ ...form, ogImageUrl: e.target.value })}
-            className="flex-1 bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
+            className="flex-1 min-w-[8rem] bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
           />
           <label className="btn-pop cursor-pointer bg-[#3D3D3F] hover:bg-[#101014] text-[#E9ECE9] px-3 py-2 text-xs font-bold shrink-0">
             Upload Banner

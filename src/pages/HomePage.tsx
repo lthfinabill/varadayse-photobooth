@@ -20,12 +20,12 @@ export const HomePage: React.FC = () => {
       {/* 4 Garis Vertikal di Sisi Kanan */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-[6%] md:right-[8%] flex gap-5 md:gap-9 z-0"
+        className="pointer-events-none absolute inset-y-0 right-[4%] sm:right-[6%] md:right-[8%] flex gap-2 sm:gap-5 md:gap-9 z-0"
       >
-        <div className="w-6 md:w-11 h-full bg-[#8B1232]" />
-        <div className="w-6 md:w-11 h-full bg-[#4D674F]" />
-        <div className="w-6 md:w-11 h-full bg-[#194765]" />
-        <div className="w-6 md:w-11 h-full bg-[#382F29]" />
+        <div className="w-3 sm:w-6 md:w-11 h-full bg-[#8B1232]" />
+        <div className="w-3 sm:w-6 md:w-11 h-full bg-[#4D674F]" />
+        <div className="w-3 sm:w-6 md:w-11 h-full bg-[#194765]" />
+        <div className="w-3 sm:w-6 md:w-11 h-full bg-[#382F29]" />
       </div>
 
       <main className="flex-1 relative z-10 max-w-6xl w-full mx-auto px-6 md:px-14 flex flex-col justify-center py-8">

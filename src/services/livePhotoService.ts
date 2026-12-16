@@ -65,9 +65,11 @@ let ffmpegPromise: Promise<FFmpeg> | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 const movCache = new Map<string, Blob>();
 
+const FFMPEG_LOAD_TIMEOUT_MS = 45_000;
+
 async function getFFmpeg(): Promise<FFmpeg> {
   if (!ffmpegPromise) {
-    ffmpegPromise = (async () => {
+    const load = (async () => {
       const [{ FFmpeg: FFmpegClass }, { toBlobURL }] = await Promise.all([
         import('@ffmpeg/ffmpeg'),
         import('@ffmpeg/util'),
@@ -78,7 +80,13 @@ async function getFFmpeg(): Promise<FFmpeg> {
         wasmURL: await toBlobURL(`${FFMPEG_CORE_BASE}/ffmpeg-core.wasm`, 'application/wasm'),
       });
       return ff;
-    })().catch((err) => {
+    })();
+
+    // Jika CDN tidak terjangkau, jangan menahan penyimpanan sesi: menyerah dan lanjut tanpa MOV.
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Memuat ffmpeg terlalu lama.')), FFMPEG_LOAD_TIMEOUT_MS)
+    );
+    ffmpegPromise = Promise.race([load, timeout]).catch((err) => {
       ffmpegPromise = null;
       throw err;
     });
@@ -149,6 +157,21 @@ export function transcodeClipToLiveMov(
 
   queue = job.catch(() => undefined);
   return job;
+}
+
+/**
+ * Mulai mengonversi klip di latar belakang (sambil pengguna mengedit) supaya saat
+ * menyimpan, hasilnya sudah siap di cache. Error diabaikan; ditangani saat ekspor.
+ */
+export function prefetchLiveMovs(snaps: CapturedSnap[]): void {
+  for (const snap of snaps) {
+    if (!snap.liveVideoBlob) continue;
+    void transcodeClipToLiveMov(
+      snap.liveVideoBlob,
+      snap.liveContentUuid,
+      Boolean(snap.liveMirrored)
+    ).catch(() => undefined);
+  }
 }
 
 /* -------------------------------------------------------------------------- */

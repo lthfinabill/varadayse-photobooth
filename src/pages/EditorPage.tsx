@@ -18,7 +18,7 @@ import { LiveStripPreview } from '../components/editor/LiveStripPreview';
 import { photoSlotNumbers } from '../config/photoLayouts';
 import { useBooth } from '../contexts/BoothContext';
 import { renderHighResComposite } from '../services/exportService';
-import { buildAppleLivePhotoBundle } from '../services/livePhotoService';
+import { buildAppleLivePhotoBundle, prefetchLiveMovs } from '../services/livePhotoService';
 import { generateSessionGif } from '../services/gifService';
 import { persistSessionAndUpload } from '../services/sessionService';
 import { PlacedSticker } from '../types/booth';
@@ -97,6 +97,12 @@ export const EditorPage: React.FC = () => {
   const [liveProgress, setLiveProgress] = useState<string | null>(null);
   const reportLiveProgress = (done: number, total: number) =>
     setLiveProgress(total > 0 ? `Memproses video ${Math.min(done + 1, total)}/${total}…` : null);
+
+  // Konversi video Live Photo di latar belakang selagi pengguna mengedit, supaya penyimpanan tidak menunggu.
+  useEffect(() => {
+    prefetchLiveMovs(snaps);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const existing = savedSessionResult as
@@ -261,8 +267,8 @@ export const EditorPage: React.FC = () => {
 
       {/* Latar Split 50/50 */}
       <div aria-hidden="true" className="fixed inset-0 flex z-0 pointer-events-none">
-        <div className="w-1/2 bg-[#E9ECE9]" />
-        <div className="w-1/2 bg-[#382F29]" />
+        <div className="w-full lg:w-1/2 bg-[#E9ECE9]" />
+        <div className="hidden lg:block w-1/2 bg-[#382F29]" />
       </div>
 
       <main className="flex-1 relative z-10 max-w-6xl w-full mx-auto px-4 md:px-10 py-6 grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
@@ -320,7 +326,7 @@ export const EditorPage: React.FC = () => {
                       <button
                         key={num}
                         onClick={() => setActiveSlotForAdjust(num)}
-                        className={`btn-pop w-5 h-5 rounded text-[10px] font-bold ${
+                        className={`btn-pop w-9 h-9 md:w-5 md:h-5 rounded text-sm md:text-[10px] font-bold ${
                           activeSlotForAdjust === num
                             ? 'bg-[#8B1232] text-[#E9ECE9]'
                             : 'bg-[#E9ECE9]/20 text-[#E9ECE9]'
@@ -348,7 +354,7 @@ export const EditorPage: React.FC = () => {
                           zoom: parseFloat(e.target.value),
                         })
                       }
-                      className="w-full accent-[#8B1232]"
+                      className="w-full h-7 md:h-auto accent-[#8B1232]"
                     />
                   </label>
 
@@ -367,7 +373,7 @@ export const EditorPage: React.FC = () => {
                           offsetX: parseInt(e.target.value, 10),
                         })
                       }
-                      className="w-full accent-[#4D674F]"
+                      className="w-full h-7 md:h-auto accent-[#4D674F]"
                     />
                   </label>
 
@@ -386,17 +392,17 @@ export const EditorPage: React.FC = () => {
                           offsetY: parseInt(e.target.value, 10),
                         })
                       }
-                      className="w-full accent-[#194765]"
+                      className="w-full h-7 md:h-auto accent-[#194765]"
                     />
                   </label>
                 </div>
 
-                <div className="flex items-center justify-between pt-1 border-t border-[#E9ECE9]/15">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 md:pt-1 border-t border-[#E9ECE9]/15">
                   <button
                     onClick={() =>
                       updateSlotTransform(activeSlotForAdjust, { zoom: 1, offsetX: 0, offsetY: 0 })
                     }
-                    className="btn-pop px-2 py-0.5 bg-[#E9ECE9]/15 hover:bg-[#E9ECE9]/25 rounded text-[10px]"
+                    className="btn-pop px-3 py-2.5 md:px-2 md:py-0.5 bg-[#E9ECE9]/15 hover:bg-[#E9ECE9]/25 rounded text-xs md:text-[10px]"
                   >
                     Reset Posisi Foto #{activeSlotForAdjust}
                   </button>
@@ -406,7 +412,7 @@ export const EditorPage: React.FC = () => {
                       <button
                         onClick={handleDeleteSelectedSticker}
                         title="Hapus Stiker Terpilih"
-                        className="btn-pop p-1 bg-[#8B1232] hover:bg-[#700d27] rounded"
+                        className="btn-pop p-2.5 md:p-1 bg-[#8B1232] hover:bg-[#700d27] rounded"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -414,21 +420,21 @@ export const EditorPage: React.FC = () => {
                     <button
                       onClick={undoEditor}
                       title="Undo"
-                      className="btn-pop p-1 bg-[#E9ECE9]/15 hover:bg-[#E9ECE9]/25 rounded"
+                      className="btn-pop p-2.5 md:p-1 bg-[#E9ECE9]/15 hover:bg-[#E9ECE9]/25 rounded"
                     >
                       <Undo2 className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={redoEditor}
                       title="Redo"
-                      className="btn-pop p-1 bg-[#E9ECE9]/15 hover:bg-[#E9ECE9]/25 rounded"
+                      className="btn-pop p-2.5 md:p-1 bg-[#E9ECE9]/15 hover:bg-[#E9ECE9]/25 rounded"
                     >
                       <Redo2 className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={resetEditor}
                       title="Reset Semua Dekorasi"
-                      className="btn-pop px-1.5 py-0.5 bg-[#E9ECE9]/15 hover:bg-[#E9ECE9]/25 rounded text-[10px]"
+                      className="btn-pop px-3 py-2.5 md:px-1.5 md:py-0.5 bg-[#E9ECE9]/15 hover:bg-[#E9ECE9]/25 rounded text-xs md:text-[10px]"
                     >
                       Reset All
                     </button>
