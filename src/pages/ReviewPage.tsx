@@ -74,12 +74,12 @@ export const ReviewPage: React.FC = () => {
 
       {/* Latar 3 Blok Warna Vertikal */}
       <div aria-hidden="true" className="fixed inset-0 flex z-0 pointer-events-none">
-        <div className="w-[18%] bg-[#4D674F]" />
+        <div className="w-[5%] sm:w-[12%] lg:w-[18%] bg-[#4D674F]" />
         <div className="flex-1 bg-[#E9ECE9]" />
-        <div className="w-[18%] bg-[#194765]" />
+        <div className="w-[5%] sm:w-[12%] lg:w-[18%] bg-[#194765]" />
       </div>
 
-      <main className="flex-1 relative z-10 max-w-5xl w-full mx-auto px-4 md:px-8 py-6 flex flex-col justify-center">
+      <main className="flex-1 relative z-10 max-w-5xl w-full mx-auto px-6 md:px-8 py-6 flex flex-col justify-center">
         <div className="text-center mb-6">
           <h1 className="text-3xl md:text-5xl font-semibold text-[#101014] tracking-tight inline-flex items-center gap-2">
             Review Your Snaps! <span aria-hidden="true">📸</span>
@@ -130,7 +130,7 @@ export const ReviewPage: React.FC = () => {
 
             <button
               onClick={() => navigate('/editor')}
-              className="btn-pop flex-1 min-h-[160px] lg:min-h-0 bg-[#3D3D3F] hover:bg-[#2f2f31] text-[#E9ECE9] p-5 flex flex-col justify-end text-left group"
+              className="btn-pop flex-1 min-h-[96px] lg:min-h-[160px] bg-[#3D3D3F] hover:bg-[#2f2f31] text-[#E9ECE9] p-5 flex flex-col justify-end text-left group"
             >
               <span className="text-xl md:text-2xl leading-snug font-normal group-hover:translate-x-1 transition-transform">
                 Next Stop:

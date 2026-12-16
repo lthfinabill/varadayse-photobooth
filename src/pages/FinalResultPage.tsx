@@ -86,8 +86,8 @@ export const FinalResultPage: React.FC = () => {
 
       {/* Latar Split */}
       <div aria-hidden="true" className="fixed inset-0 flex z-0 pointer-events-none">
-        <div className="w-[44%] bg-[#E9ECE9]" />
-        <div className="flex-1 bg-[#382F29]" />
+        <div className="w-full md:w-[44%] bg-[#E9ECE9]" />
+        <div className="hidden md:block flex-1 bg-[#382F29]" />
       </div>
 
       <main className="flex-1 relative z-10 max-w-6xl w-full mx-auto px-4 md:px-10 py-6 flex flex-col justify-between gap-6">
@@ -142,14 +142,14 @@ export const FinalResultPage: React.FC = () => {
                 resetSession();
                 navigate('/');
               }}
-              className="btn-pop flex-1 bg-[#E9ECE9] hover:bg-[#D9D9D9] text-[#101014] px-3 py-2 text-xs font-semibold flex items-center justify-center gap-1.5"
+              className="btn-pop flex-1 bg-[#E9ECE9] hover:bg-[#D9D9D9] text-[#101014] border-2 border-[#3D3D3F] md:border-0 px-3 py-2 text-xs font-semibold flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Start Over!</span>
             </button>
             <button
               onClick={handleShareOrCopy}
-              className="btn-pop flex-1 bg-[#E9ECE9] hover:bg-[#D9D9D9] text-[#101014] px-3 py-2 text-xs font-semibold flex items-center justify-center gap-1.5"
+              className="btn-pop flex-1 bg-[#E9ECE9] hover:bg-[#D9D9D9] text-[#101014] border-2 border-[#3D3D3F] md:border-0 px-3 py-2 text-xs font-semibold flex items-center justify-center gap-1.5"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>Share</span>

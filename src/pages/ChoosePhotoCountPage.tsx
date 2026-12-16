@@ -29,13 +29,13 @@ export const ChoosePhotoCountPage: React.FC = () => {
 
       {/* Latar tiga blok warna sesuai desain */}
       <div aria-hidden="true" className="fixed inset-0 flex z-0 pointer-events-none">
-        <div className="w-[18%] bg-[#8B1232]" />
+        <div className="w-[5%] sm:w-[12%] lg:w-[18%] bg-[#8B1232]" />
         <div className="flex-1 bg-[#E9ECE9]" />
-        <div className="w-[18%] bg-[#382F29]" />
+        <div className="w-[5%] sm:w-[12%] lg:w-[18%] bg-[#382F29]" />
       </div>
 
-      <main className="flex-1 relative z-10 w-full max-w-[980px] mx-auto px-4 md:px-6 py-8 md:py-10 flex flex-col items-center">
-        <h1 className="text-4xl md:text-6xl font-semibold text-center tracking-tight">
+      <main className="flex-1 relative z-10 w-full max-w-[980px] mx-auto px-6 py-8 md:py-10 flex flex-col items-center">
+        <h1 className="text-[1.7rem] leading-tight sm:text-4xl md:text-6xl font-semibold text-center tracking-tight">
           Choose your Option! <span aria-hidden="true">✨</span>
         </h1>
         <p className="mt-3 max-w-[440px] text-center text-[11px] md:text-xs leading-snug">
@@ -44,7 +44,7 @@ export const ChoosePhotoCountPage: React.FC = () => {
         </p>
 
         <div className="flex-1 w-full flex items-center justify-center">
-          <div className="w-full md:w-[calc(100%+3rem)] grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-14 py-10">
+          <div className="w-full md:w-[calc(100%+3rem)] grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-14 py-8 md:py-10">
             {([4, 3] as PhotoCount[])
               .filter((count) => enabledPhotoCounts.includes(count))
               .map((count) => (
