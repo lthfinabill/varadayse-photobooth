@@ -204,17 +204,27 @@ const CaptureSession: React.FC = () => {
                 <div
                   key={num}
                   className={`flex-1 min-h-[78px] md:min-h-[112px] bg-[#D9D9D9] rounded-xl border-2 transition-all overflow-hidden relative flex items-center justify-center shadow-[3px_3px_0_rgba(16,16,20,0.28)] ${
-                    isCurrent ? 'border-[#8B1232] ring-2 ring-[#8B1232]/40' : 'border-[#3D3D3F]'
+                    isCurrent
+                      ? 'border-[#8B1232] ring-2 ring-[#8B1232]/40 animate-vara-pulse'
+                      : 'border-[#3D3D3F]'
                   }`}
                 >
                   {captured ? (
                     <img
+                      key={captured.liveContentUuid}
                       src={captured.stillDataUrl}
                       alt={`Snap ${num}`}
-                      className="w-full h-full object-cover"
+                      className="animate-vara-pop w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-2xl md:text-3xl font-semibold text-[#101014]">{num}</span>
+                    <span
+                      key={`${num}-${isCurrent}`}
+                      className={`text-2xl md:text-3xl font-semibold text-[#101014] ${
+                        isCurrent ? 'animate-vara-pop' : ''
+                      }`}
+                    >
+                      {num}
+                    </span>
                   )}
                 </div>
               );
@@ -271,7 +281,10 @@ const CaptureSession: React.FC = () => {
 
                 {countdown !== null && (
                   <div className="absolute inset-0 bg-[#101014]/35 flex items-center justify-center z-30">
-                    <span className="text-8xl md:text-9xl font-black text-[#E9ECE9] drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]">
+                    <span
+                      key={countdown}
+                      className="animate-vara-pop text-8xl md:text-9xl font-black text-[#E9ECE9] drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]"
+                    >
                       {countdown}
                     </span>
                   </div>

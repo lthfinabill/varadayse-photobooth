@@ -7,6 +7,7 @@ import { useBooth } from '../contexts/BoothContext';
 import { SiteSeoSettings } from '../components/admin/SiteSeoSettings';
 import { PHOTO_LAYOUTS, buildDefaultSlots, inferPhotoCountFromName, isPhotoCount } from '../config/photoLayouts';
 import { PhotoCount } from '../types/booth';
+import { SlotLayoutPreview, SlotGeometryPatch } from '../components/admin/SlotLayoutPreview';
 import {
   GITHUB_ASSET_CONFIG,
   clearAssetsCache,
@@ -39,6 +40,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [syncIsError, setSyncIsError] = useState(false);
   const [newFrameLayout, setNewFrameLayout] = useState<PhotoCount>(4);
+  const [selectedSlotIdx, setSelectedSlotIdx] = useState<number | null>(0);
 
   const isOwner = role === 'OWNER';
   const isOwnerOrAdmin = role === 'OWNER' || role === 'ADMIN';
@@ -91,6 +93,10 @@ export const AdminDashboardPage: React.FC = () => {
 
   const selectedFrame = frames.find((f) => f.id === selectedFrameId);
   const selectedLayout: PhotoCount = isPhotoCount(selectedFrame?.photo_count) ? selectedFrame.photo_count : 4;
+
+  useEffect(() => {
+    setSelectedSlotIdx(0);
+  }, [selectedFrameId]);
 
   useEffect(() => {
     if (!selectedFrameId) return;
@@ -335,42 +341,67 @@ export const AdminDashboardPage: React.FC = () => {
     await refreshAssets();
   };
 
+  const isPersistedFrameId = (id: string) => !id.startsWith('default-') && !id.startsWith('gh-frame-');
+
+  /** Simpan satu slot ke database. Mengembalikan pesan error, atau null jika berhasil. */
+  const saveSlotRow = async (slot: any): Promise<string | null> => {
+    const base = {
+      photo_index: slot.photo_index ?? slot.slot_index,
+      x_percent: Number(slot.x_percent) || 0,
+      y_percent: Number(slot.y_percent) || 0,
+      width_percent: Number(slot.width_percent) || 0,
+      height_percent: Number(slot.height_percent) || 0,
+      default_zoom: Number(slot.default_zoom) || 1,
+      offset_x: Number(slot.offset_x) || 0,
+      offset_y: Number(slot.offset_y) || 0,
+    };
+    if (String(slot.id).startsWith('slot-')) {
+      const { error } = await supabase
+        .from('frame_slots')
+        .upsert(
+          { frame_id: selectedFrameId, slot_index: slot.slot_index, ...base },
+          { onConflict: 'frame_id,slot_index' }
+        );
+      return error?.message ?? null;
+    }
+    const { error } = await supabase.from('frame_slots').update(base).eq('id', slot.id);
+    return error?.message ?? null;
+  };
+
   const handleSaveSlotConfig = async (slot: any) => {
     if (!isOwnerOrAdmin) return;
-    if (String(slot.id).startsWith('slot-')) {
-      await supabase.from('frame_slots').upsert(
-        {
-          frame_id: selectedFrameId,
-          slot_index: slot.slot_index,
-          photo_index: slot.photo_index ?? slot.slot_index,
-          x_percent: slot.x_percent,
-          y_percent: slot.y_percent,
-          width_percent: slot.width_percent,
-          height_percent: slot.height_percent,
-          default_zoom: slot.default_zoom,
-          offset_x: slot.offset_x,
-          offset_y: slot.offset_y,
-        },
-        { onConflict: 'frame_id,slot_index' }
-      );
-    } else {
-      await supabase
-        .from('frame_slots')
-        .update({
-          photo_index: slot.photo_index ?? slot.slot_index,
-          x_percent: slot.x_percent,
-          y_percent: slot.y_percent,
-          width_percent: slot.width_percent,
-          height_percent: slot.height_percent,
-          default_zoom: slot.default_zoom,
-          offset_x: slot.offset_x,
-          offset_y: slot.offset_y,
-        })
-        .eq('id', slot.id);
+    if (!isPersistedFrameId(selectedFrameId)) {
+      alert('Frame ini belum tersimpan di database. Tekan "Sync GitHub" di tab Frames terlebih dahulu.');
+      return;
+    }
+    const error = await saveSlotRow(slot);
+    clearAssetsCache();
+    await refreshAssets();
+    alert(error ? `Gagal menyimpan Slot #${slot.slot_index}: ${error}` : `Konfigurasi Slot #${slot.slot_index} tersimpan.`);
+  };
+
+  const handleSaveAllSlots = async () => {
+    if (!isOwnerOrAdmin) return;
+    if (!isPersistedFrameId(selectedFrameId)) {
+      alert('Frame ini belum tersimpan di database. Tekan "Sync GitHub" di tab Frames terlebih dahulu.');
+      return;
+    }
+    const errors: string[] = [];
+    for (const slot of slots) {
+      const error = await saveSlotRow(slot);
+      if (error) errors.push(`Slot #${slot.slot_index}: ${error}`);
     }
     clearAssetsCache();
     await refreshAssets();
-    alert(`Konfigurasi Slot #${slot.slot_index} tersimpan.`);
+    alert(
+      errors.length > 0
+        ? `Sebagian slot gagal disimpan:\n${errors.join('\n')}`
+        : `Semua ${slots.length} slot tersimpan.`
+    );
+  };
+
+  const handlePreviewChange = (index: number, patch: SlotGeometryPatch) => {
+    setSlots((prev) => prev.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   };
 
   const githubFolderLabel = GITHUB_ASSET_CONFIG.owner
@@ -651,9 +682,52 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(280px,360px)_1fr] gap-4 items-start">
+              <div className="lg:sticky lg:top-16 bg-[#D9D9D9] p-3 border-2 border-[#3D3D3F] space-y-3">
+                {selectedFrame && slots.length > 0 && (
+                  <SlotLayoutPreview
+                    frameUrl={selectedFrame.image_url}
+                    canvasWidth={selectedFrame.canvas_width || 1200}
+                    canvasHeight={selectedFrame.canvas_height || 1800}
+                    slots={slots.map((s) => ({
+                      slot_index: s.slot_index,
+                      photo_index: s.photo_index,
+                      x_percent: Number(s.x_percent) || 0,
+                      y_percent: Number(s.y_percent) || 0,
+                      width_percent: Number(s.width_percent) || 0,
+                      height_percent: Number(s.height_percent) || 0,
+                    }))}
+                    selectedIndex={selectedSlotIdx}
+                    onSelect={(i) => {
+                      setSelectedSlotIdx(i);
+                      document
+                        .getElementById(`slot-card-${i}`)
+                        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    }}
+                    onChange={handlePreviewChange}
+                    disabled={!isOwnerOrAdmin}
+                  />
+                )}
+                {isOwnerOrAdmin && (
+                  <button
+                    onClick={handleSaveAllSlots}
+                    className="btn-pop w-full bg-[#4D674F] text-[#E9ECE9] px-3 py-2 text-xs font-bold"
+                  >
+                    Simpan Semua Slot
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               {slots.map((slot, i) => (
-                <div key={slot.id || slot.slot_index} className="bg-[#D9D9D9] p-4 border-2 border-[#3D3D3F] space-y-2">
+                <div
+                  key={slot.id || slot.slot_index}
+                  id={`slot-card-${i}`}
+                  onClick={() => setSelectedSlotIdx(i)}
+                  className={`bg-[#D9D9D9] p-4 border-2 space-y-2 ${
+                    selectedSlotIdx === i ? 'border-[#8B1232] ring-2 ring-[#8B1232]/30' : 'border-[#3D3D3F]'
+                  }`}
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div className="font-bold text-sm">
                       Slot #{slot.slot_index}
@@ -712,6 +786,7 @@ export const AdminDashboardPage: React.FC = () => {
                   )}
                 </div>
               ))}
+              </div>
             </div>
           </div>
         )}
