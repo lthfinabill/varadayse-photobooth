@@ -55,21 +55,21 @@ export const HomePage: React.FC = () => {
             </button>
 
             <p className="text-xs md:text-[13px] leading-snug text-[#101014] max-w-[235px]">
-              Skip the line, skip the downloads. Just pose, snap 4 times, pick your frame, and keep
+              Skip the line, skip the downloads. Just pose, snap 3 or 4 times, pick your frame, and keep
               the memories. <strong className="font-bold">Easy as that!</strong>
             </p>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <button
               onClick={() => setShowSoonInfo((v) => !v)}
               className="btn-pop w-full sm:w-[270px] h-[64px] bg-[#3D3D3F] hover:bg-[#2f2f31] text-[#E9ECE9] rounded-xl text-lg md:text-xl font-medium"
             >
-              Soon Button
+              Soon
             </button>
             {showSoonInfo && (
-              <span className="text-xs bg-[#D9D9D9] px-3 py-2 rounded-lg border border-[#3D3D3F]">
-                Event Mode & Instant Thermal Print segera hadir!
+              <span className="text-xs leading-snug max-w-[250px] bg-[#D9D9D9] px-3 py-2 rounded-lg border border-[#3D3D3F]">
+                Event Mode & Instant Thermal Printing are on their way. Stay tuned!
               </span>
             )}
           </div>
