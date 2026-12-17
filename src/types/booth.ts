@@ -1,4 +1,4 @@
-export type PhotoCount = 3 | 4;
+export type PhotoCount = 1 | 3 | 4 | 6;
 
 export interface FrameSlotConfig {
   id: string;
@@ -25,7 +25,7 @@ export interface FrameAsset {
   canvas_width: number;
   canvas_height: number;
   slot_count: number;
-  /** Frame ini dirancang untuk sesi 3 foto atau 4 foto. */
+  /** Frame ini dirancang untuk sesi 1, 3, 4, atau 6 foto. */
   photo_count: PhotoCount;
   is_active: boolean;
   sort_order?: number;
@@ -66,8 +66,10 @@ export interface AppSettingsConfig {
   enable_gesture_capture: boolean;
   enable_live_photo: boolean;
   /** Pilihan jumlah foto di halaman pilih opsi. Kosong dianggap aktif. */
+  enable_1_photo?: boolean;
   enable_3_photo?: boolean;
   enable_4_photo?: boolean;
+  enable_6_photo?: boolean;
 }
 
 export interface CapturedSnap {

@@ -204,7 +204,9 @@ const CaptureSession: React.FC = () => {
               return (
                 <div
                   key={num}
-                  className={`flex-1 min-h-[78px] md:min-h-[112px] bg-[#D9D9D9] rounded-xl border-2 transition-all overflow-hidden relative flex items-center justify-center shadow-[3px_3px_0_rgba(16,16,20,0.28)] ${
+                  className={`flex-1 min-w-0 min-h-[78px] ${
+                    slotNumbers.length > 4 ? 'md:min-h-[72px]' : 'md:min-h-[112px]'
+                  } bg-[#D9D9D9] rounded-xl border-2 transition-all overflow-hidden relative flex items-center justify-center shadow-[3px_3px_0_rgba(16,16,20,0.28)] ${
                     isCurrent
                       ? 'border-[#8B1232] ring-2 ring-[#8B1232]/40 animate-vara-pulse'
                       : 'border-[#3D3D3F]'

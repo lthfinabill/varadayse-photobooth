@@ -10,8 +10,10 @@ export const DEFAULT_SETTINGS: AppSettingsConfig = {
   preferred_aspect_ratio: '4:3',
   enable_gesture_capture: true,
   enable_live_photo: true,
+  enable_1_photo: true,
   enable_3_photo: true,
   enable_4_photo: true,
+  enable_6_photo: true,
 };
 
 export const DEFAULT_FRAMES: FrameAsset[] = [
@@ -38,6 +40,30 @@ export const DEFAULT_FRAMES: FrameAsset[] = [
     photo_count: 3,
     is_active: true,
     slots: buildDefaultSlots(3),
+  },
+  {
+    id: 'default-6-photo-classic',
+    name: 'Varadayse 6 Photo Classic',
+    category: '4R Strip',
+    image_url: '/assets/frames/6-photo-classic-frame.png',
+    canvas_width: 1200,
+    canvas_height: 1800,
+    slot_count: 6,
+    photo_count: 6,
+    is_active: true,
+    slots: buildDefaultSlots(6),
+  },
+  {
+    id: 'default-1-photo-classic',
+    name: 'Varadayse 1 Photo Classic',
+    category: '4R Strip',
+    image_url: '/assets/frames/1-photo-classic-frame.png',
+    canvas_width: 1200,
+    canvas_height: 1800,
+    slot_count: 1,
+    photo_count: 1,
+    is_active: true,
+    slots: buildDefaultSlots(1),
   },
 ];
 

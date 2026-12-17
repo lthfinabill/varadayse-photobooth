@@ -6,9 +6,9 @@ A browser-based photo booth that runs on phones, tablets, and laptops with no ap
 
 ## Features
 
-- **Choose your option:** before the session guests pick a 3-photo or 4-photo set. A 4-photo frame places 2 photos on the left and 2 on the right; a 3-photo frame places the same 3 photos on both the left and the right.
+- **Choose your option:** before the session guests pick a 1-, 3-, 4-, or 6-photo set (each option can be switched on or off in the admin dashboard). A 4-photo frame places 2 photos on the left and 2 on the right; a 3-photo frame places the same 3 photos on both the left and the right; a 6-photo frame has 3 rows of 2 different photos; a 1-photo frame has one large photo.
 - **Three capture modes:** automatic photo strip, manual shutter, and gesture capture (hold a peace sign, detected with MediaPipe Hand Landmarker).
-- **Three or four photos per session** with a configurable countdown and a retake option for any photo.
+- **One to six photos per session** with a configurable countdown and a retake option for any photo.
 - **Editor:** transparent PNG frames with per-slot configuration, filters (Original, Mono, Sepia, Vintage, Warm, Cool, Fade), stickers, and a hand-drawn signature.
 - **Exports:** individual photos, the framed strip, an animated GIF, and a ZIP package.
 - **Apple Live Photo:** each shot also records a short clip and exports a JPG + MOV pair that carries the same Apple content identifier (see [Live Photo notes](#apple-live-photo-notes)).
@@ -68,7 +68,7 @@ npm run preview  # preview the production build
 
 ## Supabase setup
 
-1. Run the SQL files in `supabase/migrations/` in order (`001` to `005`). They create the schema, row level security policies, storage buckets, the daily cleanup job, GitHub asset sync tables, and site metadata settings.
+1. Run the SQL files in `supabase/migrations/` in order (`001` to `006`). They create the schema, row level security policies, storage buckets, the daily cleanup job, GitHub asset sync tables, and site metadata settings.
 2. Deploy the edge functions in `supabase/functions/`:
    - `create-session`
    - `verify-gallery-token`
@@ -90,14 +90,14 @@ Commit and push them to the configured branch, then press **Sync GitHub** in the
 
 **Frame image quality:** the export canvas is 1200 × 1800 px (2:3). Export your frame PNG at least at that size; for the sharpest result use **2400 × 3600 px**, in which case the exported photo is also rendered at 2400 × 3600 (frames larger than that are scaled down to 2400 × 3600). A smaller frame (for example 375 × 563 px) is stretched up and looks blurry next to the sharp camera photos; the admin dashboard shows each frame's pixel size and warns about low resolution.
 
-Every frame is designed for either 3 or 4 photos. New frames default to 4 photos; name the file with `3photo`, `3-photo`, or `3-foto` (for example `neon-3photo.png`) to default to 3 photos, or change the **Layout Foto** of any frame in the admin dashboard. A 3-photo frame has six slots (three on each side) and the right side repeats the left photos. The built-in `Varadayse Classic 3 Photo` frame is used until you add your own.
+Every frame is designed for one layout: 1, 3, 4, or 6 photos. New frames default to 4 photos; name the file with `1photo`, `3photo`, `6photo` (also `-photo`, `-foto`, `_photo` variants, for example `neon-6photo.png`) to default to that layout, or change the **Layout Foto** of any frame in the admin dashboard. A 3-photo frame has six slots (three on each side) and the right side repeats the left photos. Built-in `Varadayse Classic` frames for 1, 3, 4, and 6 photos are used until you add your own.
 
 ## Routes
 
 | Path | Purpose |
 | --- | --- |
 | `/` | Home |
-| `/choose` | Choose a 3-photo or 4-photo session |
+| `/choose` | Choose a 1-, 3-, 4-, or 6-photo session |
 | `/capture` | Camera and capture |
 | `/review` | Review and retake |
 | `/editor` | Frames, filters, stickers, signature, export |
