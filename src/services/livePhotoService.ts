@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import piexif from 'piexifjs';
 import type { FFmpeg } from '@ffmpeg/ffmpeg';
 import { CapturedSnap } from '../types/booth';
+import { addStillImageTimeTrack } from './liveMovPatch';
 
 /* -------------------------------------------------------------------------- */
 /*  JPEG: Apple MakerNote ContentIdentifier                                    */
@@ -127,7 +128,8 @@ export function buildLiveMovArgs(
 export function transcodeClipToLiveMov(
   clip: Blob,
   contentUuid: string,
-  mirrored: boolean
+  mirrored: boolean,
+  stillTimeSec?: number
 ): Promise<Blob> {
   const cached = movCache.get(contentUuid);
   if (cached) return Promise.resolve(cached);
@@ -146,7 +148,12 @@ export function transcodeClipToLiveMov(
       const code = await ff.exec(buildLiveMovArgs(input, output, contentUuid, mirrored));
       if (code !== 0) throw new Error(`ffmpeg keluar dengan kode ${code}`);
       const data = (await ff.readFile(output)) as Uint8Array;
-      const mov = new Blob([data as unknown as BlobPart], { type: 'video/quicktime' });
+      // Tandai detik foto diam seperti pada Live Photo asli (jika gagal, pakai berkas apa adanya).
+      const withStill =
+        typeof stillTimeSec === 'number' && Number.isFinite(stillTimeSec)
+          ? addStillImageTimeTrack(data, stillTimeSec)
+          : null;
+      const mov = new Blob([(withStill ?? data) as unknown as BlobPart], { type: 'video/quicktime' });
       movCache.set(contentUuid, mov);
       return mov;
     } finally {
@@ -169,7 +176,8 @@ export function prefetchLiveMovs(snaps: CapturedSnap[]): void {
     void transcodeClipToLiveMov(
       snap.liveVideoBlob,
       snap.liveContentUuid,
-      Boolean(snap.liveMirrored)
+      Boolean(snap.liveMirrored),
+      snap.liveStillTimeSec
     ).catch(() => undefined);
   }
 }
@@ -206,7 +214,8 @@ export async function buildAppleLivePhotoBundle(
         const mov = await transcodeClipToLiveMov(
           snap.liveVideoBlob,
           snap.liveContentUuid,
-          Boolean(snap.liveMirrored)
+          Boolean(snap.liveMirrored),
+          snap.liveStillTimeSec
         );
         zip.file(`IMG_VARADAYSE_${id}.MOV`, mov);
       } catch (err) {
