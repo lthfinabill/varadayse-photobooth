@@ -40,6 +40,8 @@ export const AdminDashboardPage: React.FC = () => {
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [syncIsError, setSyncIsError] = useState(false);
   const [newFrameLayout, setNewFrameLayout] = useState<PhotoCount>(4);
+  // Resolusi asli gambar frame, untuk memperingatkan frame yang terlalu kecil
+  const [frameSizes, setFrameSizes] = useState<Record<string, { w: number; h: number }>>({});
   const [selectedSlotIdx, setSelectedSlotIdx] = useState<number | null>(0);
 
   const isOwner = role === 'OWNER';
@@ -526,7 +528,28 @@ export const AdminDashboardPage: React.FC = () => {
                       </span>
                       <span className="text-[10px] text-[#3D3D3F]">#{f.sort_order ?? idx + 1}</span>
                     </div>
-                    <img src={f.image_url} alt={f.name} className="h-44 mx-auto object-contain bg-[#E9ECE9]/60 w-full p-1" />
+                    <img
+                      src={f.image_url}
+                      alt={f.name}
+                      onLoad={(e) => {
+                        const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                        setFrameSizes((prev) => (prev[f.id]?.w === w ? prev : { ...prev, [f.id]: { w, h } }));
+                      }}
+                      className="h-44 mx-auto object-contain bg-[#E9ECE9]/60 w-full p-1"
+                    />
+                    {frameSizes[f.id] && (
+                      <div
+                        className={`mt-1 text-[10px] font-semibold ${
+                          frameSizes[f.id].w < (f.canvas_width || 1200) * 0.95 ? 'text-[#8B1232]' : 'text-[#4D674F]'
+                        }`}
+                      >
+                        {frameSizes[f.id].w}×{frameSizes[f.id].h} px
+                        {frameSizes[f.id].w < (f.canvas_width || 1200) * 0.95 &&
+                          ` — resolusi rendah, hasil export bisa terlihat pecah. Ekspor ulang frame minimal ${
+                            f.canvas_width || 1200
+                          }×${f.canvas_height || 1800} px (ideal 2× lebih besar).`}
+                      </div>
+                    )}
 
                     <div className="mt-2 space-y-1.5 text-xs">
                       <input

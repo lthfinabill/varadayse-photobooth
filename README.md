@@ -88,6 +88,8 @@ public/assets/frames/   public/assets/stickers/    # also scanned
 
 Commit and push them to the configured branch, then press **Sync GitHub** in the admin dashboard. The app reads the repository tree with two GitHub API requests and serves images through jsDelivr, pinned to the latest commit so new files appear immediately. The sync message reports how many files were found, which folders were scanned, and any problem (for example the GitHub API rate limit of 60 requests per hour per IP). If GitHub cannot be reached, the booth falls back to the last list that loaded successfully. Built-in default assets are not listed twice. Slot positions and display settings can be adjusted in the admin dashboard.
 
+**Frame image quality:** the export canvas is 1200 × 1800 px (2:3). Export your frame PNG at least at that size; for the sharpest result use **2400 × 3600 px**, in which case the exported photo is also rendered at 2400 × 3600 (frames larger than that are scaled down to 2400 × 3600). A smaller frame (for example 375 × 563 px) is stretched up and looks blurry next to the sharp camera photos; the admin dashboard shows each frame's pixel size and warns about low resolution.
+
 Every frame is designed for either 3 or 4 photos. New frames default to 4 photos; name the file with `3photo`, `3-photo`, or `3-foto` (for example `neon-3photo.png`) to default to 3 photos, or change the **Layout Foto** of any frame in the admin dashboard. A 3-photo frame has six slots (three on each side) and the right side repeats the left photos. The built-in `Varadayse Classic 3 Photo` frame is used until you add your own.
 
 ## Routes
@@ -110,7 +112,13 @@ Browsers cannot save a Live Photo directly, so the app exports a ZIP containing 
 - The JPG carries the Apple MakerNote content identifier.
 - The MOV is encoded to H.264 in the browser with ffmpeg.wasm and carries the `com.apple.quicktime.content.identifier` metadata with the same UUID.
 
-To import on iPhone, iPad, or Mac: extract the ZIP, select both files of a pair, and choose **Share → Save 2 Items** (or AirDrop them). Apple Photos then pairs them into a Live Photo. The first export downloads about 25 MB of ffmpeg.wasm from a CDN and takes a few seconds per photo, so an internet connection is required.
+A Live Photo is always a pair of files linked by the same identifier, and a web page cannot write one directly into the Photos library. Apple Photos only merges the pair when **both files are imported together**:
+
+1. **Mac:** extract the ZIP, then Photos → File → Import and select both files of a pair.
+2. **AirDrop:** select both files of a pair and AirDrop them to a Mac, iPhone, or iPad.
+3. **iCloud.com → Photos → Upload:** select both files of a pair.
+
+Saving the files one by one ("Save Image" / "Save Video") or with "Save 2 Items" from the Files app usually produces a separate photo and video instead of a Live Photo. The first export downloads about 25 MB of ffmpeg.wasm from a CDN and takes a few seconds per photo, so an internet connection is required. A fully automatic one-tap save on iPhone would need a native app (it must use the Photos framework to add the photo and paired video in a single request).
 
 ## Deployment
 

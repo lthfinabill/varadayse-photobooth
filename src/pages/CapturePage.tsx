@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { RefreshCw, Hand } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { PeaceSignIcon } from '../components/common/PeaceSignIcon';
 import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
 import { photoSlotNumbers } from '../config/photoLayouts';
 import { useBooth } from '../contexts/BoothContext';
@@ -323,7 +324,7 @@ const CaptureSession: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 text-xs md:text-sm text-[#101014]">
-            <Hand className="w-4 h-4 shrink-0" />
+            <PeaceSignIcon className="w-4 h-4 shrink-0" />
             <span>
               Strike a <strong className="font-bold">Peace Sign</strong> or Hit the Shutter!
             </span>
