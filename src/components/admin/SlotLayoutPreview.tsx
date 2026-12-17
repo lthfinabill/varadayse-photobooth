@@ -26,7 +26,7 @@ interface Props {
 }
 
 // Warna per nomor foto, supaya slot yang memakai foto yang sama mudah dikenali.
-const PHOTO_COLORS = ['#8B1232', '#4D674F', '#194765', '#382F29'];
+const PHOTO_COLORS = ['#8B1232', '#4D674F', '#194765', '#382F29', '#B07A1F', '#6B4E8F'];
 
 const MIN_SIZE = 4;
 const round1 = (n: number) => Math.round(n * 10) / 10;

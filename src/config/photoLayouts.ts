@@ -1,6 +1,7 @@
 import { FrameSlotConfig, PhotoCount } from '../types/booth';
 
-export const PHOTO_COUNTS: PhotoCount[] = [4, 3];
+/** Urutan tampil di halaman pilihan dan di panel admin. */
+export const PHOTO_COUNTS: PhotoCount[] = [4, 3, 6, 1];
 
 export interface PhotoLayoutInfo {
   count: PhotoCount;
@@ -23,6 +24,18 @@ export const PHOTO_LAYOUTS: Record<PhotoCount, PhotoLayoutInfo> = {
     tagline: 'A quick set of three shots. Make every pose count.',
     arrangement: '3 foto di kiri + 3 foto yang sama di kanan (6 slot, 3 foto)',
   },
+  6: {
+    count: 6,
+    title: '6 Photo',
+    tagline: 'Six shots, the full story of the moment.',
+    arrangement: '3 foto di kiri + 3 foto di kanan (6 foto berbeda)',
+  },
+  1: {
+    count: 1,
+    title: '1 Photo',
+    tagline: 'One single shot. Make it your best.',
+    arrangement: '1 foto besar di tengah frame',
+  },
 };
 
 /** Foto ke berapa yang mengisi sebuah slot frame. */
@@ -31,17 +44,28 @@ export function photoIndexOf(slot: { slot_index: number; photo_index?: number | 
 }
 
 export function isPhotoCount(value: unknown): value is PhotoCount {
-  return value === 3 || value === 4;
+  return value === 1 || value === 3 || value === 4 || value === 6;
 }
 
 export function photoSlotNumbers(count: PhotoCount): number[] {
   return Array.from({ length: count }, (_, i) => i + 1);
 }
 
-/** Menebak jumlah foto dari nama file frame, mis. "birthday-3photo.png" atau "3 Foto Neon.png". */
+/** Menebak jumlah foto dari nama file frame, mis. "birthday-3photo.png", "6 Foto Neon.png", atau "1-photo.png". */
 export function inferPhotoCountFromName(fileName: string): PhotoCount {
-  if (/(^|[^0-9])3[\s_-]?(photo|foto|pose|shot|strip)/i.test(fileName)) return 3;
+  for (const count of [1, 3, 6] as PhotoCount[]) {
+    if (new RegExp(`(^|[^0-9])${count}[\\s_-]?(photo|foto|pose|shot|strip)`, 'i').test(fileName)) {
+      return count;
+    }
+  }
   return 4;
+}
+
+/** Sisi (kiri/kanan) sebuah slot pada layout dua kolom; null jika layout tidak dua kolom. */
+export function slotSideLabel(count: PhotoCount, slotIndex: number): 'kiri' | 'kanan' | null {
+  if (count === 1) return null;
+  if (count === 3) return slotIndex <= 3 ? 'kiri' : 'kanan'; // 1-3 kolom kiri, 4-6 kolom kanan
+  return slotIndex % 2 === 1 ? 'kiri' : 'kanan'; // urut per baris: kiri, kanan, kiri, kanan ...
 }
 
 export type SlotGeometry = Pick<
@@ -65,6 +89,41 @@ const SLOT_W = 38.5;
  * - 3 foto: 3 kiri + 3 kanan; kolom kanan memakai foto yang sama dengan kolom kiri.
  */
 export function defaultSlotGeometry(count: PhotoCount): SlotGeometry[] {
+  if (count === 1) {
+    return [
+      {
+        slot_index: 1,
+        photo_index: 1,
+        x_percent: LEFT_X,
+        y_percent: 5.0,
+        width_percent: 85.6,
+        height_percent: 66.0,
+        aspect_ratio: '1:1',
+      },
+    ];
+  }
+
+  if (count === 6) {
+    // 3 baris x 2 kolom, urut per baris: foto 1 kiri, foto 2 kanan, foto 3 kiri, ...
+    const rows6 = [5.0, 32.5, 60.0];
+    const slots6: SlotGeometry[] = [];
+    rows6.forEach((y, row) => {
+      [LEFT_X, RIGHT_X].forEach((x, col) => {
+        const n = row * 2 + col + 1;
+        slots6.push({
+          slot_index: n,
+          photo_index: n,
+          x_percent: x,
+          y_percent: y,
+          width_percent: SLOT_W,
+          height_percent: 25.0,
+          aspect_ratio: '1:1',
+        });
+      });
+    });
+    return slots6;
+  }
+
   if (count === 3) {
     const rows = [5.0, 32.5, 60.0];
     const height = 25.0;

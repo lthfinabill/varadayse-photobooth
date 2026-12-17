@@ -12,6 +12,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_STICKERS,
 } from '../config/defaultAssets';
+import { PHOTO_COUNTS } from '../config/photoLayouts';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { loadResolvedBoothAssets } from '../services/githubAssetService';
 import {
@@ -114,11 +115,15 @@ export const BoothProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [savedSessionResult, setSavedSessionResultState] = useState<SavedSessionResult | null>(null);
 
   const enabledPhotoCounts = useMemo<PhotoCount[]>(() => {
-    const list: PhotoCount[] = [];
-    if (settings.enable_4_photo !== false) list.push(4);
-    if (settings.enable_3_photo !== false) list.push(3);
-    return list.length > 0 ? list : [4, 3];
-  }, [settings.enable_3_photo, settings.enable_4_photo]);
+    const flags: Record<PhotoCount, boolean | undefined> = {
+      1: settings.enable_1_photo,
+      3: settings.enable_3_photo,
+      4: settings.enable_4_photo,
+      6: settings.enable_6_photo,
+    };
+    const list = PHOTO_COUNTS.filter((count) => flags[count] !== false);
+    return list.length > 0 ? list : PHOTO_COUNTS;
+  }, [settings.enable_1_photo, settings.enable_3_photo, settings.enable_4_photo, settings.enable_6_photo]);
 
   const availableFrames = useMemo(() => {
     const count = photoCount ?? 4;

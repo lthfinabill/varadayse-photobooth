@@ -92,7 +92,16 @@ export const ReviewPage: React.FC = () => {
         </div>
 
         <div className="flex flex-col lg:flex-row items-stretch justify-center gap-6">
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 flex-1 max-w-[540px] mx-auto w-full">
+          <div
+            className={`grid gap-4 sm:gap-6 flex-1 mx-auto w-full ${
+              {
+                1: 'grid-cols-1 max-w-[320px]',
+                3: 'grid-cols-2 max-w-[540px]',
+                4: 'grid-cols-2 max-w-[540px]',
+                6: 'grid-cols-2 sm:grid-cols-3 max-w-[540px] sm:max-w-[680px]',
+              }[totalPhotos]
+            }`}
+          >
             {photoSlotNumbers(totalPhotos).map((slotIndex) => {
               const photo = snaps.find((s) => s.slotIndex === slotIndex);
               return (

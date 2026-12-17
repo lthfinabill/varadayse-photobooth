@@ -98,13 +98,20 @@ export const LiveStripPreview: React.FC<LiveStripPreviewProps> = ({
   const snap2 = snaps.find((s) => s.slotIndex === 2) ?? snaps[1];
   const snap3 = snaps.find((s) => s.slotIndex === 3) ?? snaps[2];
   const snap4 = snaps.find((s) => s.slotIndex === 4) ?? snaps[3];
+  const snap5 = snaps.find((s) => s.slotIndex === 5) ?? snaps[4];
+  const snap6 = snaps.find((s) => s.slotIndex === 6) ?? snaps[5];
 
   const src1 = useFilteredSnapSource(snap1?.stillDataUrl, cssFilter);
   const src2 = useFilteredSnapSource(snap2?.stillDataUrl, cssFilter);
   const src3 = useFilteredSnapSource(snap3?.stillDataUrl, cssFilter);
   const src4 = useFilteredSnapSource(snap4?.stillDataUrl, cssFilter);
+  const src5 = useFilteredSnapSource(snap5?.stillDataUrl, cssFilter);
+  const src6 = useFilteredSnapSource(snap6?.stillDataUrl, cssFilter);
 
-  const stillSources = useMemo(() => [src1, src2, src3, src4], [src1, src2, src3, src4]);
+  const stillSources = useMemo(
+    () => [src1, src2, src3, src4, src5, src6],
+    [src1, src2, src3, src4, src5, src6]
+  );
 
   // Video live photo yang hanya diaktifkan setelah frame video benar-benar siap digambar
   const [readyVideoCanvases, setReadyVideoCanvases] = useState<Record<number, HTMLCanvasElement>>({});

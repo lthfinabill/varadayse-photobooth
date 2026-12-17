@@ -5,7 +5,14 @@ import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { useBooth } from '../contexts/BoothContext';
 import { SiteSeoSettings } from '../components/admin/SiteSeoSettings';
-import { PHOTO_LAYOUTS, buildDefaultSlots, inferPhotoCountFromName, isPhotoCount } from '../config/photoLayouts';
+import {
+  PHOTO_COUNTS,
+  PHOTO_LAYOUTS,
+  buildDefaultSlots,
+  inferPhotoCountFromName,
+  isPhotoCount,
+  slotSideLabel,
+} from '../config/photoLayouts';
 import { PhotoCount } from '../types/booth';
 import { SlotLayoutPreview, SlotGeometryPatch } from '../components/admin/SlotLayoutPreview';
 import {
@@ -505,8 +512,11 @@ export const AdminDashboardPage: React.FC = () => {
                     onChange={(e) => setNewFrameLayout(Number(e.target.value) as PhotoCount)}
                     className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-xs"
                   >
-                    <option value={4}>4 Photo</option>
-                    <option value={3}>3 Photo</option>
+                    {PHOTO_COUNTS.map((count) => (
+                      <option key={count} value={count}>
+                        {PHOTO_LAYOUTS[count].title}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <input type="file" accept="image/png" onChange={handleUploadFrame} className="text-xs" />
@@ -601,8 +611,11 @@ export const AdminDashboardPage: React.FC = () => {
                           }
                           className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
                         >
-                          <option value={4}>4 Photo (2 kiri + 2 kanan)</option>
-                          <option value={3}>3 Photo (3 kiri + 3 kanan)</option>
+                          {PHOTO_COUNTS.map((count) => (
+                            <option key={count} value={count}>
+                              {PHOTO_LAYOUTS[count].title} — {PHOTO_LAYOUTS[count].arrangement}
+                            </option>
+                          ))}
                         </select>
                       </label>
                     </div>
@@ -754,9 +767,9 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     <div className="font-bold text-sm">
                       Slot #{slot.slot_index}
-                      {selectedLayout === 3 && (
+                      {slotSideLabel(selectedLayout, slot.slot_index) && (
                         <span className="ml-1.5 text-[10px] font-semibold text-[#3D3D3F]">
-                          ({slot.slot_index <= 3 ? 'kiri' : 'kanan'})
+                          ({slotSideLabel(selectedLayout, slot.slot_index)})
                         </span>
                       )}
                     </div>
@@ -999,8 +1012,12 @@ export const AdminDashboardPage: React.FC = () => {
               <div className="block">
                 <span className="font-bold">Pilihan Jumlah Foto di Halaman "Choose your Option"</span>
                 <div className="mt-1 flex flex-wrap gap-2">
-                  {([4, 3] as PhotoCount[]).map((count) => {
-                    const key = count === 4 ? 'enable_4_photo' : 'enable_3_photo';
+                  {PHOTO_COUNTS.map((count) => {
+                    const key = `enable_${count}_photo` as
+                      | 'enable_1_photo'
+                      | 'enable_3_photo'
+                      | 'enable_4_photo'
+                      | 'enable_6_photo';
                     const enabled = settings[key] !== false;
                     return (
                       <button
@@ -1030,12 +1047,14 @@ export const AdminDashboardPage: React.FC = () => {
                       .update({
                         countdown_seconds: settings.countdown_seconds,
                         retention_days: settings.retention_days,
+                        enable_1_photo: settings.enable_1_photo !== false,
                         enable_3_photo: settings.enable_3_photo !== false,
                         enable_4_photo: settings.enable_4_photo !== false,
+                        enable_6_photo: settings.enable_6_photo !== false,
                       })
                       .eq('id', 1);
                     if (error) {
-                      alert(`Gagal menyimpan: ${error.message}\n\nPastikan migration 005_photo_layouts.sql sudah dijalankan di Supabase.`);
+                      alert(`Gagal menyimpan: ${error.message}\n\nPastikan migration 005 dan 006 (photo layouts) sudah dijalankan di Supabase.`);
                       return;
                     }
                     alert('Pengaturan aplikasi diperbarui.');
