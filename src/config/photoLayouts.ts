@@ -27,13 +27,13 @@ export const PHOTO_LAYOUTS: Record<PhotoCount, PhotoLayoutInfo> = {
   6: {
     count: 6,
     title: '6 Photo',
-    tagline: 'Six shots, the full story of the moment.',
+    tagline: 'Six poses, six moods. Show them all.',
     arrangement: '3 foto di kiri + 3 foto di kanan (6 foto berbeda)',
   },
   1: {
     count: 1,
     title: '1 Photo',
-    tagline: 'One single shot. Make it your best.',
+    tagline: 'Just one frame. Make it unforgettable.',
     arrangement: '1 foto besar di tengah frame',
   },
 };
