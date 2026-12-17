@@ -1,6 +1,9 @@
 import { photoIndexOf } from '../config/photoLayouts';
 import { CapturedSnap, FrameAsset, PlacedSticker, SlotTransform } from '../types/booth';
 
+/** Batas ukuran hasil export: 2x kanvas dasar (2400x3600) agar aman di memori HP dan ukuran file wajar. */
+const MAX_EXPORT_SCALE = 2;
+
 export async function renderHighResComposite(params: {
   snaps: CapturedSnap[];
   frame: FrameAsset;
@@ -9,13 +12,8 @@ export async function renderHighResComposite(params: {
   stickers: PlacedSticker[];
 }): Promise<{ dataUrl: string; blob: Blob }> {
   const { snaps, frame, cssFilter, slotTransforms, stickers } = params;
-  const canvas = document.createElement('canvas');
-  canvas.width = frame.canvas_width || 1200;
-  canvas.height = frame.canvas_height || 1800;
-  const ctx = canvas.getContext('2d')!;
-
-  ctx.fillStyle = '#E9ECE9';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const baseW = frame.canvas_width || 1200;
+  const baseH = frame.canvas_height || 1800;
 
   const loadImg = (src: string) =>
     new Promise<HTMLImageElement>((resolve, reject) => {
@@ -25,6 +23,26 @@ export async function renderHighResComposite(params: {
       img.onerror = reject;
       img.src = src;
     });
+
+  // Frame dimuat lebih dulu: jika gambar frame lebih besar dari kanvas dasar (mis. 2400x3600),
+  // hasil export ikut diperbesar supaya detail frame tidak hilang. Frame beresolusi kecil
+  // tidak membuat hasil lebih tajam, jadi kanvas tetap berukuran dasar.
+  const frameImg = await loadImg(frame.image_url);
+  const frameScale = Math.min(frameImg.naturalWidth / baseW, frameImg.naturalHeight / baseH);
+  const scale = Math.min(MAX_EXPORT_SCALE, Math.max(1, frameScale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(baseW * scale);
+  canvas.height = Math.round(baseH * scale);
+  const ctx = canvas.getContext('2d')!;
+  // Seluruh penggambaran memakai koordinat dasar (baseW x baseH); kanvas yang lebih besar
+  // otomatis menggambar foto, frame, dan stiker dengan kerapatan piksel lebih tinggi.
+  ctx.scale(scale, scale);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  ctx.fillStyle = '#E9ECE9';
+  ctx.fillRect(0, 0, baseW, baseH);
 
   // 1. Gambar foto dengan filter (HANYA foto yang kena filter)
   for (const slot of frame.slots) {
@@ -40,10 +58,10 @@ export async function renderHighResComposite(params: {
       offsetY: slot.offset_y || 0,
     };
 
-    const rx = (slot.x_percent / 100) * canvas.width;
-    const ry = (slot.y_percent / 100) * canvas.height;
-    const rw = (slot.width_percent / 100) * canvas.width;
-    const rh = (slot.height_percent / 100) * canvas.height;
+    const rx = (slot.x_percent / 100) * baseW;
+    const ry = (slot.y_percent / 100) * baseH;
+    const rw = (slot.width_percent / 100) * baseW;
+    const rh = (slot.height_percent / 100) * baseH;
 
     ctx.save();
     ctx.beginPath();
@@ -64,8 +82,7 @@ export async function renderHighResComposite(params: {
 
   // 2. Gambar Frame PNG di atas foto TANPA filter
   ctx.filter = 'none';
-  const frameImg = await loadImg(frame.image_url);
-  ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(frameImg, 0, 0, baseW, baseH);
 
   // 3. Gambar Stiker & Tanda Tangan TANPA filter
   for (const st of stickers) {
