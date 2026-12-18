@@ -14,7 +14,7 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#E9ECE9] text-[#101014] relative overflow-hidden">
+    <div className="min-h-app flex flex-col bg-[#E9ECE9] text-[#101014] relative overflow-hidden">
       <Header />
 
       {/* 4 Garis Vertikal di Sisi Kanan */}
@@ -28,10 +28,10 @@ export const HomePage: React.FC = () => {
         <div className="w-3 sm:w-6 md:w-11 h-full bg-[#382F29]" />
       </div>
 
-      <main className="flex-1 relative z-10 max-w-6xl w-full mx-auto px-6 md:px-14 flex flex-col justify-center py-8">
+      <main className="flex-1 relative z-10 max-w-6xl w-full mx-auto px-6 md:px-14 flex flex-col justify-evenly md:justify-center py-8">
         {/* Logo Resmi Varadayse Home Black.svg diperbesar & diposisikan pas di tengah,
             dengan kotak PHOTOBOOTH (tidak bold) berada DI ATAS (depan) bagian bawah logo */}
-        <div className="relative w-full flex flex-col items-center mb-12 md:mb-16 select-none">
+        <div className="relative w-full flex flex-col items-center mb-0 md:mb-16 select-none">
           <img
             src="/assets/logos/varadayse-home-black.svg"
             alt="VARADAYSE"
@@ -55,7 +55,7 @@ export const HomePage: React.FC = () => {
             </button>
 
             <p className="text-xs md:text-[13px] leading-snug text-[#101014] max-w-[235px]">
-              Skip the line, skip the downloads. Just pose, snap 3 or 4 times, pick your frame, and keep
+              Skip the line, skip the downloads. Just pose, snap up to 6 times, pick your frame, and keep
               the memories. <strong className="font-bold">Easy as that!</strong>
             </p>
           </div>

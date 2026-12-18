@@ -69,7 +69,7 @@ export const ReviewPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden">
+    <div className="min-h-app flex flex-col relative overflow-hidden">
       <Header />
 
       {/* Latar 3 Blok Warna Vertikal */}

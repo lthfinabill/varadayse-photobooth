@@ -55,7 +55,7 @@ export const SharedGalleryPage: React.FC = () => {
     : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#E9ECE9] text-[#101014]">
+    <div className="min-h-app flex flex-col bg-[#E9ECE9] text-[#101014]">
       <Header />
 
       <main className="flex-1 max-w-3xl w-full mx-auto px-6 py-8">
