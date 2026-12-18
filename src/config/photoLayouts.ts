@@ -1,7 +1,7 @@
 import { FrameSlotConfig, PhotoCount } from '../types/booth';
 
 /** Urutan tampil di halaman pilihan dan di panel admin. */
-export const PHOTO_COUNTS: PhotoCount[] = [4, 3, 6, 1];
+export const PHOTO_COUNTS: PhotoCount[] = [1, 3, 4, 6];
 
 export interface PhotoLayoutInfo {
   count: PhotoCount;

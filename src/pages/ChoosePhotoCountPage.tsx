@@ -25,7 +25,7 @@ export const ChoosePhotoCountPage: React.FC = () => {
   }, [enabledPhotoCounts, startSession]);
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden">
+    <div className="min-h-app flex flex-col relative overflow-hidden">
       <Header />
 
       {/* Latar tiga blok warna sesuai desain */}
@@ -39,17 +39,17 @@ export const ChoosePhotoCountPage: React.FC = () => {
       </div>
 
       <main className="flex-1 relative z-10 w-full max-w-[980px] mx-auto px-6 py-8 md:py-10 flex flex-col items-center">
-        <h1 className="text-[1.7rem] leading-tight sm:text-4xl md:text-6xl font-semibold text-center tracking-tight">
+        <h1 className="text-[1.6rem] leading-tight sm:text-4xl md:text-6xl font-semibold text-center tracking-tight">
           Choose your Option! <span aria-hidden="true">✨</span>
         </h1>
-        <p className="mt-3 max-w-[440px] text-center text-[11px] md:text-xs leading-snug">
+        <p className="mt-2 md:mt-3 max-w-[440px] text-center text-[11px] md:text-xs leading-snug">
           Choose your photo set <strong>and get ready to strike a pose!</strong>{" "}
           Go for a single shot for a quick snap session or up to 6 shots for extra
           moments to keep.
         </p>
 
         <div className="flex-1 w-full flex items-center justify-center">
-          <div className="w-full md:w-[calc(100%+3rem)] grid grid-cols-1 md:grid-cols-2 gap-x-14 gap-y-6 md:gap-y-12 py-6 md:py-10">
+          <div className="w-full md:w-[calc(100%+3rem)] grid grid-cols-2 gap-x-4 sm:gap-x-8 md:gap-x-14 gap-y-7 md:gap-y-12 py-5 md:py-10">
             {PHOTO_COUNTS.filter((count) =>
               enabledPhotoCounts.includes(count),
             ).map((count) => (
@@ -57,11 +57,11 @@ export const ChoosePhotoCountPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => startSession(count)}
-                  className="btn-pop w-full h-[68px] sm:h-[84px] md:h-[92px] rounded-xl border-[3px] border-dashed border-[#3D3D3F] bg-[#E9ECE9] text-[#3D3D3F] text-3xl md:text-4xl font-light shadow-[0_9px_0_rgba(16,16,20,0.28)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#8B1232]/40"
+                  className="btn-pop w-full h-[52px] sm:h-[72px] md:h-[92px] rounded-lg md:rounded-xl border-2 md:border-[3px] border-dashed border-[#3D3D3F] bg-[#E9ECE9] text-[#3D3D3F] text-xl sm:text-3xl md:text-4xl font-normal md:font-light shadow-[0_5px_0_rgba(16,16,20,0.28)] md:shadow-[0_9px_0_rgba(16,16,20,0.28)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#8B1232]/40"
                 >
                   {PHOTO_LAYOUTS[count].title}
                 </button>
-                <p className="mt-5 md:mt-6 text-sm text-center text-[#101014]">
+                <p className="mt-3.5 md:mt-6 text-xs sm:text-sm text-center leading-snug text-[#101014]">
                   {PHOTO_LAYOUTS[count].tagline}
                 </p>
               </div>

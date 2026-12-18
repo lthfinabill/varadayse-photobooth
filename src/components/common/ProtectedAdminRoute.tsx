@@ -7,7 +7,7 @@ export const ProtectedAdminRoute: React.FC<{ children: React.ReactNode }> = ({ c
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#E9ECE9] flex items-center justify-center font-bold text-[#3D3D3F]">
+      <div className="min-h-app bg-[#E9ECE9] flex items-center justify-center font-bold text-[#3D3D3F]">
         Memverifikasi akses studio...
       </div>
     );

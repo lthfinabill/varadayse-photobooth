@@ -418,7 +418,7 @@ export const AdminDashboardPage: React.FC = () => {
     : `${GITHUB_ASSET_CONFIG.repo}/${GITHUB_ASSET_CONFIG.basePath} (set VITE_GITHUB_OWNER di Vercel)`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#E9ECE9] text-[#101014]">
+    <div className="min-h-app flex flex-col bg-[#E9ECE9] text-[#101014]">
       <Header />
 
       <div className="bg-[#382F29] text-[#E9ECE9] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">

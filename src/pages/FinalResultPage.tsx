@@ -81,7 +81,7 @@ export const FinalResultPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-x-hidden">
+    <div className="min-h-app flex flex-col relative overflow-x-hidden">
       <Header />
 
       {/* Latar Split */}

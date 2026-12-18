@@ -22,7 +22,7 @@ export const AdminLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#E9ECE9] text-[#101014]">
+    <div className="min-h-app flex flex-col bg-[#E9ECE9] text-[#101014]">
       <Header />
       <main className="flex-1 flex items-center justify-center px-4">
         <form
