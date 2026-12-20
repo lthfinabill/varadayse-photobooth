@@ -187,8 +187,15 @@ asset/            # frames and stickers loaded from GitHub
 public/assets/    # built-in frames, stickers, and logos
 ```
 
-## Author
 
-Created by **Luthfi Nabil Ramadhan** — [@lthfinabill](https://github.com/lthfinabill).
+## License
 
-For permission requests, contact [luthfinabilramadhan@gmail.com](mailto:luthfinabilramadhan@gmail.com).
+Copyright © 2026 Luthfi Nabil Ramadhan. **All rights reserved.**
+This is not an open-source project. See [LICENSE.md](LICENSE.md).
+
+## Contact
+
+- Email: luthfinabilramadhan@gmail.com
+- Behance: [lthfinabill](https://www.behance.net/lthfinabill)
+- LinkedIn: [luthfinabilramadhan](https://www.linkedin.com/in/luthfinabilramadhan/)
+- Instagram: [@lthfinabill](https://www.instagram.com/lthfinabill/)
