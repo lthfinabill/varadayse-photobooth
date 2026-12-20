@@ -31,17 +31,15 @@ export const HomePage: React.FC = () => {
       <main className="flex-1 relative z-10 max-w-6xl w-full mx-auto px-6 md:px-14 flex flex-col justify-evenly md:justify-center py-8">
         {/* Logo Resmi Varadayse Home Black.svg diperbesar & diposisikan pas di tengah,
             dengan kotak PHOTOBOOTH (tidak bold) berada DI ATAS (depan) bagian bawah logo */}
-        <div className="relative w-full flex flex-col items-center mb-0 md:mb-16 select-none">
+        <div className="home-hero relative w-full max-w-[340px] sm:max-w-[580px] md:max-w-[860px] lg:max-w-[1040px] mx-auto mb-0 md:mb-16 select-none">
           <img
             src="/assets/logos/varadayse-home-black.svg"
             alt="VARADAYSE"
-            className="relative z-10 w-full max-w-[340px] sm:max-w-[580px] md:max-w-[860px] lg:max-w-[1040px] h-auto mx-auto"
+            className="relative z-10 w-full h-auto"
           />
 
-          <div className="relative z-20 -mt-3 sm:-mt-5 md:-mt-8 self-end md:mr-[6%] bg-[#D9D9D9] px-10 sm:px-20 md:px-28 py-2.5 md:py-4">
-            <h1 className="font-normal text-2xl sm:text-4xl md:text-5xl tracking-[0.08em] text-[#101014]">
-              PHOTOBOOTH
-            </h1>
+          <div className="home-label-box relative z-20">
+            <h1 className="home-label">PHOTOBOOTH</h1>
           </div>
         </div>
 

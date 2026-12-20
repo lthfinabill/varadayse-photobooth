@@ -10,7 +10,7 @@
   input,
   select,
   textarea {
-    font-family: 'Sora', system-ui, -apple-system, sans-serif;
+    font-family: 'Sora Variable', 'Sora', system-ui, -apple-system, sans-serif;
   }
 
   /* Selalu sisakan lajur scrollbar supaya lebar halaman sama di semua page
@@ -54,6 +54,31 @@
 }
 
 @layer components {
+  /* Logo + label PHOTOBOOTH di Home: ukuran huruf dan jarak mengikuti lebar logo (container query),
+     dengan cadangan ukuran tetap untuk browser lama. */
+  .home-hero {
+    container-type: inline-size;
+  }
+  .home-label-box {
+    margin: -12px 1.4% 0 auto;
+    margin-top: -3cqw;
+    width: 68%;
+    padding: 8px 4.6% 8px 0;
+    padding-top: 1.5cqw;
+    padding-bottom: 1.5cqw;
+    display: flex;
+    justify-content: flex-end;
+    background: #d9d9d9;
+  }
+  .home-label {
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    font-size: 1.25rem;
+    font-size: 5.8cqw;
+    color: #101014;
+  }
+
   /* Tinggi halaman = area yang benar-benar terlihat (dvh), dengan cadangan 100vh untuk browser lama */
   .min-h-app {
     min-height: 100vh;
