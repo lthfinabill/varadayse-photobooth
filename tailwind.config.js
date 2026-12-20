@@ -16,8 +16,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"Sora"', 'system-ui', 'sans-serif'],
-        display: ['"Sora"', 'system-ui', 'sans-serif'],
+        sans: ['"Sora Variable"', '"Sora"', 'system-ui', 'sans-serif'],
+        display: ['"Sora Variable"', '"Sora"', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         'vara-card': '4px 4px 0px rgba(16, 16, 20, 0.22)',

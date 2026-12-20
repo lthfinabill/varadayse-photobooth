@@ -19,13 +19,14 @@ A browser-based photo booth that runs on phones, tablets, and laptops with no ap
 - **Shared gallery:** every session gets a unique link and QR code; session data is deleted automatically after 7 days.
 - **Admin dashboard:** role-based access (`OWNER`, `ADMIN`, `EDITOR`) to manage frames, stickers, slot layouts with a visual editor, option switches, and site SEO settings (see [Admin dashboard](#admin-dashboard)).
 - **Asset sync from GitHub:** frames and stickers committed to the repository are loaded automatically and can then be managed in the admin dashboard.
-- **Responsive:** designed for phones (including small iPhones), tablets, and desktop.
+- **Behind Us:** a one-page story (how Varadayse began, the maker, how it works, contact links, and a "Send ur photostrip design" email button) opened from the button at the top right of every page. Edit its text, links, and photo in `src/config/behindUs.ts`; the maker's photo goes in `public/assets/behind-us/luthfi.jpg`.
+- **Responsive:** designed for phones (including small iPhones), tablets, and desktop. The Sora font is bundled with the app, so the typography looks the same on every device.
 
 ## Tech stack
 
 | Area | Technology |
 | --- | --- |
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS, React Router |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, React Router, Sora (via `@fontsource-variable/sora`) |
 | Editor | Konva / react-konva, Signature Pad |
 | Camera and AI | MediaDevices API, MediaRecorder, MediaPipe Tasks Vision |
 | Export | gif.js, JSZip, piexifjs, ffmpeg.wasm |
@@ -140,6 +141,7 @@ Built-in `Varadayse Classic` frames for all four layouts are used until you add 
 | --- | --- |
 | `/` | Home |
 | `/choose` | Choose a 1-, 3-, 4-, or 6-photo session |
+| `/behind-us` | Behind Us: story, maker, how it works, contact |
 | `/capture` | Camera and capture |
 | `/review` | Review and retake |
 | `/editor` | Frames, filters, stickers, signature, export |

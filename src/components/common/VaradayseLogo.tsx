@@ -25,6 +25,13 @@ export const Header: React.FC = () => {
             className="block h-6 w-auto select-none pointer-events-none"
           />
         </Link>
+
+        <Link
+          to="/behind-us"
+          className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 bg-[#E9ECE9] hover:bg-white text-[#101014] text-[11px] sm:text-xs font-medium px-2.5 sm:px-3 py-1.5 leading-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9ECE9]/70"
+        >
+          Behind Us
+        </Link>
       </header>
       <div aria-hidden="true" className={`${HEADER_HEIGHT_CLASS} w-full shrink-0`} />
     </>
