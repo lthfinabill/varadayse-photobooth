@@ -85,15 +85,16 @@ export const ReviewPage: React.FC = () => {
             Review Your Snaps! <span aria-hidden="true">📸</span>
           </h1>
           <p className="text-[11px] md:text-xs text-[#101014] max-w-2xl mx-auto mt-1.5 leading-relaxed">
-            Take a look at all {totalPhotos} shots before heading to the Glam Studio!
+            Take a look at {totalPhotos === 1 ? 'your shot' : `all ${totalPhotos} shots`} before heading to the
+            Glam Studio!
             <br className="hidden sm:inline" /> Not feeling a pose? No worries! Just hit the{' '}
             <strong className="font-bold">Retake</strong> button on any photo you want to redo.
           </p>
         </div>
 
-        <div className="flex flex-col lg:flex-row items-stretch justify-center gap-6">
+        <div className="flex flex-col lg:flex-row items-stretch justify-center gap-6 lg:gap-8">
           <div
-            className={`grid gap-4 sm:gap-6 flex-1 mx-auto w-full ${
+            className={`grid gap-4 sm:gap-6 flex-1 mx-auto lg:mx-0 w-full ${
               {
                 1: 'grid-cols-1 max-w-[320px]',
                 3: 'grid-cols-2 max-w-[540px]',
