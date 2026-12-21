@@ -19,7 +19,7 @@ A browser-based photo booth that runs on phones, tablets, and laptops with no ap
 - **Shared gallery:** every session gets a unique link and QR code; session data is deleted automatically after 7 days.
 - **Admin dashboard:** role-based access (`OWNER`, `ADMIN`, `EDITOR`) to manage frames, stickers, slot layouts with a visual editor, option switches, and site SEO settings (see [Admin dashboard](#admin-dashboard)).
 - **Asset sync from GitHub:** frames and stickers committed to the repository are loaded automatically and can then be managed in the admin dashboard.
-- **Behind Us:** a one-page story (how Varadayse began, the maker, how it works, contact links, and a "Send ur photostrip design" email button) opened from the button at the top right of every page. Edit its text, links, and photo in `src/config/behindUs.ts`; the maker's photo goes in `public/assets/behind-us/luthfi.jpg`.
+- **Behind Us:** a one-page story (how Varadayse began, the maker, how it works, contact links, and a "Send ur photostrip design" email button) opened from the button at the top right of every page. The `OWNER` can edit everything (texts, steps, maker photo, contact links, and the design-submission email) in the admin dashboard's **Behind Us** tab. The built-in defaults live in `src/config/behindUs.ts`.
 - **Responsive:** designed for phones (including small iPhones), tablets, and desktop. The Sora font is bundled with the app, so the typography looks the same on every device.
 
 ## Tech stack
@@ -84,6 +84,7 @@ npm run preview  # preview the production build
    | `004_site_metadata_settings.sql` | Site title, favicon, and SEO columns in `app_settings` |
    | `005_photo_layouts.sql` | 3-photo and 4-photo layouts (`photo_count`, `photo_index`, option switches) and the default 3-photo frame |
    | `006_photo_counts_1_and_6.sql` | 1-photo and 6-photo layouts, option switches, and their default frames |
+   | `007_behind_us_content.sql` | `behind_us` column in `app_settings` that stores the editable Behind Us content |
 
    The last statement of `004`, `005`, and `006` reloads the PostgREST schema cache. If the admin shows an error like *"Could not find the 'photo_count' column of 'frames' in the schema cache"*, a migration has not been run yet.
 2. Deploy the edge functions in `supabase/functions/`:
@@ -132,6 +133,7 @@ Built-in `Varadayse Classic` frames for all four layouts are used until you add 
 | Frames | Sync from GitHub, upload a frame for a chosen layout, rename, reorder, activate or deactivate, change **Layout Foto** (resets the slots to that layout's defaults), delete. Each card shows the image's pixel size and warns when it is too small |
 | Camera & Frame Slots | Visual slot editor: the frame is shown with the slots underneath it. Click a slot to select it, drag to move it, drag the yellow corner to resize it, use the arrow keys to nudge (Shift = bigger steps, Alt + arrows = size). Each slot can be assigned to a photo number. **Save All Slots** stores everything at once |
 | Stickers, Filters & LUT | Manage stickers and filters |
+| Behind Us | Edit the Behind Us page: intro, story, maker (name, role, photo upload), how-it-works steps (add, remove, reorder), contact links (leave one empty to hide its button), and the "Send ur photostrip design" email. **Save** and **Reset to defaults** require the `OWNER` role |
 | General Settings | Countdown, retention days, **switches for the 1/3/4/6-photo options**, and site title, favicon, and SEO (saving requires the `OWNER` role) |
 | Multi-Admin | Lists staff accounts and their roles (roles are assigned in the `admin_roles` table) |
 
@@ -184,7 +186,7 @@ src/
 └── types/        # shared TypeScript types
 supabase/
 ├── functions/    # edge functions
-└── migrations/   # SQL migrations (001 to 006)
+└── migrations/   # SQL migrations (001 to 007)
 asset/            # frames and stickers loaded from GitHub
 public/assets/    # built-in frames, stickers, and logos
 ```

@@ -15,6 +15,7 @@ import {
 } from '../config/photoLayouts';
 import { PhotoCount } from '../types/booth';
 import { SlotLayoutPreview, SlotGeometryPatch } from '../components/admin/SlotLayoutPreview';
+import { BehindUsEditor } from '../components/admin/BehindUsEditor';
 import {
   GITHUB_ASSET_CONFIG,
   clearAssetsCache,
@@ -25,6 +26,7 @@ import {
 type AdminTab =
   | 'overview'
   | 'frames'
+  | 'behind_us'
   | 'camera_slots'
   | 'stickers'
   | 'filters'
@@ -443,6 +445,7 @@ export const AdminDashboardPage: React.FC = () => {
           { id: 'camera_slots', label: 'Camera & Frame Slots' },
           { id: 'stickers', label: 'Stickers' },
           { id: 'filters', label: 'Filters & LUT' },
+          { id: 'behind_us', label: 'Behind Us' },
           { id: 'settings', label: 'General Settings' },
           { id: 'admins', label: 'Multi-Admin' },
         ].map((item) => (
@@ -1071,6 +1074,12 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             {isOwnerOrAdmin && <SiteSeoSettings />}
+          </div>
+        )}
+
+        {tab === 'behind_us' && (
+          <div className="max-w-3xl">
+            <BehindUsEditor canEdit={isOwner} />
           </div>
         )}
 
