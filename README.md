@@ -112,7 +112,7 @@ The export canvas is 1200 × 1800 px (2:3). Export your frame PNG at least at th
 
 ### Frame layouts
 
-Every frame is designed for exactly one layout: 1, 3, 4, or 6 photos. The booth only offers frames that match the guest's choice. New frames default to 4 photos; name the file with `1photo`, `3photo`, or `6photo` (`-photo`, `-foto`, and `_photo` variants also work, for example `neon-6photo.png`) to default to that layout, or change **Layout Foto** of any frame in the admin dashboard.
+Every frame is designed for exactly one layout: 1, 3, 4, or 6 photos. The booth only offers frames that match the guest's choice. New frames default to 4 photos; name the file with `1photo`, `3photo`, or `6photo` (`-photo`, `-foto`, and `_photo` variants also work, for example `neon-6photo.png`) to default to that layout, or change **Photo layout** of any frame in the admin dashboard.
 
 Default slot positions, in pixels on the 1200 × 1800 canvas (the admin dashboard stores them as percentages). Slots are drawn *under* the frame, so make each transparent hole a few pixels smaller than its slot:
 
@@ -127,10 +127,12 @@ Built-in `Varadayse Classic` frames for all four layouts are used until you add 
 
 ## Admin dashboard
 
+The admin dashboard is in English.
+
 | Tab | What you can do |
 | --- | --- |
 | Overview | Session, photo, and export counters |
-| Frames | Sync from GitHub, upload a frame for a chosen layout, rename, reorder, activate or deactivate, change **Layout Foto** (resets the slots to that layout's defaults), delete. Each card shows the image's pixel size and warns when it is too small |
+| Frames | Sync from GitHub, upload a frame for a chosen layout, rename, reorder, activate or deactivate, change **Photo layout** (resets the slots to that layout's defaults), delete. Each card shows the image's pixel size and warns when it is too small |
 | Camera & Frame Slots | Visual slot editor: the frame is shown with the slots underneath it. Click a slot to select it, drag to move it, drag the yellow corner to resize it, use the arrow keys to nudge (Shift = bigger steps, Alt + arrows = size). Each slot can be assigned to a photo number. **Save All Slots** stores everything at once |
 | Stickers, Filters & LUT | Manage stickers and filters |
 | Behind Us | Edit the Behind Us page: intro, story, maker (name, role, photo upload), how-it-works steps (add, remove, reorder), contact links (leave one empty to hide its button), and the "Send ur photostrip design" email. **Save** and **Reset to defaults** require the `OWNER` role |

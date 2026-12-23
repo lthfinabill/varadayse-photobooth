@@ -135,7 +135,7 @@ export const SlotLayoutPreview: React.FC<Props> = ({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-bold">Pratinjau Slot</span>
+        <span className="font-bold">Slot Preview</span>
         <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer select-none">
           <input
             type="checkbox"
@@ -143,7 +143,7 @@ export const SlotLayoutPreview: React.FC<Props> = ({
             onChange={(e) => setShowGuides(e.target.checked)}
             className="accent-[#8B1232]"
           />
-          Garis bantu
+          Guides
         </label>
       </div>
 
@@ -195,7 +195,7 @@ export const SlotLayoutPreview: React.FC<Props> = ({
               key={`guide-${s.slot_index}`}
               role="button"
               tabIndex={0}
-              aria-label={`Slot ${s.slot_index}, foto ${photoIndexOf(s)}`}
+              aria-label={`Slot ${s.slot_index}, photo ${photoIndexOf(s)}`}
               onPointerDown={(e) => startDrag(e, i, 'move')}
               onKeyDown={(e) => handleKey(e, i)}
               onFocus={() => onSelect(i)}
@@ -221,7 +221,7 @@ export const SlotLayoutPreview: React.FC<Props> = ({
               {isSelected && !disabled && (
                 <span
                   onPointerDown={(e) => startDrag(e, i, 'resize')}
-                  title="Tarik untuk mengubah ukuran"
+                  title="Drag to resize"
                   className="absolute -right-1.5 -bottom-1.5 w-4 h-4 bg-[#F2C94C] border-2 border-[#101014] cursor-nwse-resize"
                 />
               )}
@@ -234,18 +234,18 @@ export const SlotLayoutPreview: React.FC<Props> = ({
         {selected ? (
           <>
             <strong className="text-[#101014]">
-              Slot #{selected.slot_index} → Foto #{selectedPhoto}
+              Slot #{selected.slot_index} → Photo #{selectedPhoto}
             </strong>{' '}
             · x {selected.x_percent}% · y {selected.y_percent}% · {selected.width_percent}% ×{' '}
             {selected.height_percent}%
           </>
         ) : (
-          'Klik sebuah slot untuk memilihnya.'
+          'Click a slot to select it.'
         )}
         {!disabled && (
           <div>
-            Seret untuk memindah, tarik kotak kuning untuk mengubah ukuran. Panah = geser halus (Shift =
-            lebih jauh, Alt + panah = ukuran).
+            Drag to move, drag the yellow square to resize. Arrow keys nudge (Shift = bigger steps, Alt +
+            arrows = resize).
           </div>
         )}
       </div>

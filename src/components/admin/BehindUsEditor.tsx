@@ -78,11 +78,11 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
     e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setStatus({ ok: false, text: 'File harus berupa gambar (JPG, PNG, atau WebP).' });
+      setStatus({ ok: false, text: 'The file must be an image (JPG, PNG, or WebP).' });
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setStatus({ ok: false, text: 'Ukuran foto maksimal 5 MB.' });
+      setStatus({ ok: false, text: 'The photo must be 5 MB or smaller.' });
       return;
     }
     setUploading(true);
@@ -90,11 +90,11 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
     const path = `site/behind-us-maker-${Date.now()}.${ext}`;
     const { error } = await supabase.storage.from('frames').upload(path, file, { upsert: false });
     if (error) {
-      setStatus({ ok: false, text: `Gagal upload foto: ${error.message}` });
+      setStatus({ ok: false, text: `Photo upload failed: ${error.message}` });
     } else {
       const { data } = supabase.storage.from('frames').getPublicUrl(path);
       set('makerPhoto', data.publicUrl);
-      setStatus({ ok: true, text: 'Foto terunggah. Tekan "Simpan" untuk menerapkannya.' });
+      setStatus({ ok: true, text: 'Photo uploaded. Press "Save" to apply it.' });
     }
     setUploading(false);
   };
@@ -109,38 +109,38 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
       error
         ? {
             ok: false,
-            text: `Gagal menyimpan: ${error}. Pastikan migration 007_behind_us_content.sql sudah dijalankan di Supabase.`,
+            text: `Failed to save: ${error}. Make sure migration 007_behind_us_content.sql has been run in Supabase.`,
           }
-        : { ok: true, text: 'Halaman Behind Us berhasil diperbarui!' }
+        : { ok: true, text: 'Behind Us page updated!' }
     );
   };
 
   const handleReset = async () => {
     if (!canEdit) return;
-    if (!window.confirm('Kembalikan semua isi Behind Us ke teks bawaan? Perubahan yang sudah disimpan akan hilang.')) {
+    if (!window.confirm('Reset all Behind Us content to the default text? Saved changes will be lost.')) {
       return;
     }
     setSaving(true);
     const error = await saveBehindUs(null);
     setSaving(false);
     if (error) {
-      setStatus({ ok: false, text: `Gagal mengembalikan: ${error}` });
+      setStatus({ ok: false, text: `Failed to reset: ${error}` });
       return;
     }
     setForm(DEFAULT_BEHIND_US);
-    setStatus({ ok: true, text: 'Isi Behind Us dikembalikan ke teks bawaan.' });
+    setStatus({ ok: true, text: 'Behind Us content reset to the default text.' });
   };
 
   if (!loaded) {
-    return <div className="text-xs font-semibold">Memuat isi Behind Us…</div>;
+    return <div className="text-xs font-semibold">Loading Behind Us content…</div>;
   }
 
   return (
     <form onSubmit={handleSave} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[#3D3D3F] max-w-xl">
-          Ubah teks, foto, dan tautan halaman Behind Us di sini.{' '}
-          {canEdit ? '' : 'Hanya OWNER yang bisa menyimpan perubahan.'}
+          Edit the texts, photo, and links of the Behind Us page here.{' '}
+          {canEdit ? '' : 'Only the OWNER can save changes.'}
         </p>
         <a
           href="/behind-us"
@@ -148,12 +148,12 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
           rel="noopener noreferrer"
           className="btn-pop bg-[#3D3D3F] hover:bg-[#101014] text-[#E9ECE9] px-3 py-2 text-xs font-bold"
         >
-          Lihat halaman
+          View page
         </a>
       </div>
 
-      <Panel title="Pembuka">
-        <Field label="Kalimat di bawah judul">
+      <Panel title="Intro">
+        <Field label="Line under the title">
           <input
             type="text"
             value={form.intro}
@@ -164,8 +164,8 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
         </Field>
       </Panel>
 
-      <Panel title="Awal pembuatan">
-        <Field label="Judul bagian">
+      <Panel title="How it began">
+        <Field label="Section title">
           <input
             type="text"
             value={form.storyHeading}
@@ -174,7 +174,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
             disabled={!canEdit}
           />
         </Field>
-        <Field label="Cerita" hint="Pisahkan paragraf dengan satu baris kosong.">
+        <Field label="Story" hint="Separate paragraphs with one blank line.">
           <textarea
             value={form.story}
             onChange={(e) => set('story', e.target.value)}
@@ -185,8 +185,8 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
         </Field>
       </Panel>
 
-      <Panel title="Pembuat">
-        <Field label="Judul bagian">
+      <Panel title="Maker">
+        <Field label="Section title">
           <input
             type="text"
             value={form.makerHeading}
@@ -196,7 +196,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
           />
         </Field>
         <div className="grid sm:grid-cols-3 gap-3">
-          <Field label="Nama">
+          <Field label="Name">
             <input
               type="text"
               value={form.makerName}
@@ -205,7 +205,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
               disabled={!canEdit}
             />
           </Field>
-          <Field label="Peran">
+          <Field label="Role">
             <input
               type="text"
               value={form.makerRole}
@@ -214,7 +214,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
               disabled={!canEdit}
             />
           </Field>
-          <Field label="Lokasi">
+          <Field label="Location">
             <input
               type="text"
               value={form.makerLocation}
@@ -224,12 +224,12 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
             />
           </Field>
         </div>
-        <Field label="Foto (unggah atau tempel URL)" hint="Kosongkan untuk menampilkan inisial nama. Rasio 4:5 (potret) paling pas.">
+        <Field label="Photo (upload or paste a URL)" hint="Leave empty to show the name initials. A 4:5 (portrait) ratio fits best.">
           <div className="flex flex-wrap items-center gap-2">
             {form.makerPhoto && !previewFailed ? (
               <img
                 src={form.makerPhoto}
-                alt="Pratinjau foto"
+                alt="Photo preview"
                 onError={() => setPreviewFailed(true)}
                 className="w-14 h-[70px] object-cover border border-[#3D3D3F] bg-[#E9ECE9] shrink-0"
               />
@@ -249,7 +249,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
             {canEdit && (
               <>
                 <label className="btn-pop cursor-pointer bg-[#3D3D3F] hover:bg-[#101014] text-[#E9ECE9] px-3 py-2 text-xs font-bold shrink-0">
-                  {uploading ? 'Uploading...' : 'Upload Foto'}
+                  {uploading ? 'Uploading...' : 'Upload Photo'}
                   <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
                 </label>
                 {form.makerPhoto && (
@@ -258,14 +258,14 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
                     onClick={() => set('makerPhoto', '')}
                     className="btn-pop bg-[#8B1232] text-[#E9ECE9] px-3 py-2 text-xs font-bold shrink-0"
                   >
-                    Hapus
+                    Remove
                   </button>
                 )}
               </>
             )}
           </div>
         </Field>
-        <Field label="Tentang pembuat" hint="Pisahkan paragraf dengan satu baris kosong.">
+        <Field label="About the maker" hint="Separate paragraphs with one blank line.">
           <textarea
             value={form.makerBio}
             onChange={(e) => set('makerBio', e.target.value)}
@@ -276,8 +276,8 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
         </Field>
       </Panel>
 
-      <Panel title="Cara kerja">
-        <Field label="Judul bagian">
+      <Panel title="How it works">
+        <Field label="Section title">
           <input
             type="text"
             value={form.howHeading}
@@ -297,7 +297,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
                 value={step.title}
                 onChange={(e) => setStep(i, { title: e.target.value })}
                 className={`${INPUT} sm:w-40 sm:flex-none flex-1 min-w-[6rem]`}
-                placeholder="Judul"
+                placeholder="Title"
                 disabled={!canEdit}
               />
               <input
@@ -305,7 +305,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
                 value={step.text}
                 onChange={(e) => setStep(i, { text: e.target.value })}
                 className={`${INPUT} flex-1 min-w-[10rem]`}
-                placeholder="Penjelasan singkat"
+                placeholder="Short description"
                 disabled={!canEdit}
               />
               {canEdit && (
@@ -314,7 +314,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
                     type="button"
                     onClick={() => moveStep(i, -1)}
                     disabled={i === 0}
-                    aria-label="Naikkan"
+                    aria-label="Move up"
                     className="btn-pop p-2 bg-[#3D3D3F] text-[#E9ECE9] disabled:opacity-40"
                   >
                     <ArrowUp size={14} />
@@ -323,7 +323,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
                     type="button"
                     onClick={() => moveStep(i, 1)}
                     disabled={i === form.steps.length - 1}
-                    aria-label="Turunkan"
+                    aria-label="Move down"
                     className="btn-pop p-2 bg-[#3D3D3F] text-[#E9ECE9] disabled:opacity-40"
                   >
                     <ArrowDown size={14} />
@@ -331,7 +331,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
                   <button
                     type="button"
                     onClick={() => set('steps', form.steps.filter((_, idx) => idx !== i))}
-                    aria-label="Hapus langkah"
+                    aria-label="Remove step"
                     className="btn-pop p-2 bg-[#8B1232] text-[#E9ECE9]"
                   >
                     <Trash2 size={14} />
@@ -346,14 +346,14 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
               onClick={() => set('steps', [...form.steps, { title: '', text: '' }])}
               className="btn-pop inline-flex items-center gap-1.5 bg-[#4D674F] text-[#E9ECE9] px-3 py-2 text-xs font-bold"
             >
-              <Plus size={14} /> Tambah langkah
+              <Plus size={14} /> Add step
             </button>
           )}
         </div>
       </Panel>
 
-      <Panel title="Kontak">
-        <Field label="Judul bagian">
+      <Panel title="Contact">
+        <Field label="Section title">
           <input
             type="text"
             value={form.contactHeading}
@@ -363,7 +363,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
           />
         </Field>
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Email" hint="Kosongkan untuk menyembunyikan tombol email dan tombol kirim desain.">
+          <Field label="Email" hint="Leave empty to hide the email button and the submit-design button.">
             <input
               type="email"
               value={form.contactEmail}
@@ -372,7 +372,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
               disabled={!canEdit}
             />
           </Field>
-          <Field label="Behance" hint="Kosongkan untuk menyembunyikan tombolnya.">
+          <Field label="Behance" hint="Leave empty to hide this button.">
             <input
               type="url"
               value={form.behanceUrl}
@@ -405,9 +405,9 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
         </div>
       </Panel>
 
-      <Panel title="Tombol kirim desain">
+      <Panel title="Submit-design button">
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Teks tombol" hint="Kosongkan untuk menyembunyikan tombolnya.">
+          <Field label="Button text" hint="Leave empty to hide this button.">
             <input
               type="text"
               value={form.submitLabel}
@@ -416,7 +416,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
               disabled={!canEdit}
             />
           </Field>
-          <Field label="Subjek email">
+          <Field label="Email subject">
             <input
               type="text"
               value={form.submitSubject}
@@ -426,7 +426,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
             />
           </Field>
         </div>
-        <Field label="Catatan di bawah tombol">
+        <Field label="Note under the button">
           <input
             type="text"
             value={form.submitNote}
@@ -435,7 +435,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
             disabled={!canEdit}
           />
         </Field>
-        <Field label="Isi email otomatis" hint="Teks ini sudah terisi di email baru saat tombol ditekan.">
+        <Field label="Pre-filled email body" hint="This text is already filled in the new email when the button is pressed.">
           <textarea
             value={form.submitBody}
             onChange={(e) => set('submitBody', e.target.value)}
@@ -454,7 +454,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
               disabled={saving || uploading}
               className="btn-pop bg-[#8B1232] text-[#E9ECE9] px-5 py-2.5 text-xs font-bold disabled:opacity-60"
             >
-              {saving ? 'Menyimpan…' : 'Simpan'}
+              {saving ? 'Saving…' : 'Save'}
             </button>
             <button
               type="button"
@@ -462,7 +462,7 @@ export const BehindUsEditor: React.FC<Props> = ({ canEdit }) => {
               disabled={saving}
               className="btn-pop bg-[#3D3D3F] hover:bg-[#101014] text-[#E9ECE9] px-4 py-2.5 text-xs font-bold"
             >
-              Kembalikan ke teks bawaan
+              Reset to default text
             </button>
           </>
         )}

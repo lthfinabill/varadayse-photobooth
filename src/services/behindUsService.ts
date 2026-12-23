@@ -25,8 +25,8 @@ export async function saveBehindUs(content: BehindUsContent | null): Promise<str
     .eq('id', 1)
     .select('id');
   if (error) return error.message;
-  // Tanpa izin, update tidak mengubah baris apa pun dan tidak mengembalikan error.
-  if (!data || data.length === 0) return 'Tidak ada baris yang diubah. Hanya OWNER yang boleh menyimpan.';
+  // Without permission the update changes no row and returns no error.
+  if (!data || data.length === 0) return 'No rows were changed. Only the OWNER can save.';
   cached = content ? mergeBehindUs(content) : null;
   return null;
 }

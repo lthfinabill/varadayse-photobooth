@@ -63,7 +63,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, password: string): Promise<string | null> => {
     if (!isSupabaseConfigured) {
-      return 'Supabase belum dikonfigurasi pada .env.';
+      return 'Supabase is not configured in .env.';
     }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return error.message;

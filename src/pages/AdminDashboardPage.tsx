@@ -11,6 +11,7 @@ import {
   buildDefaultSlots,
   inferPhotoCountFromName,
   isPhotoCount,
+  photoCountLabel,
   slotSideLabel,
 } from '../config/photoLayouts';
 import { PhotoCount } from '../types/booth';
@@ -32,6 +33,8 @@ type AdminTab =
   | 'filters'
   | 'settings'
   | 'admins';
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const AdminDashboardPage: React.FC = () => {
   const { user, role, signOut } = useAuth();
@@ -144,19 +147,19 @@ export const AdminDashboardPage: React.FC = () => {
       await loadDashboardData(false);
       await refreshAssets();
       const parts = [
-        `Sinkronisasi selesai: ${res.framesFound} frame & ${res.stickersFound} sticker ditemukan di GitHub.`,
+        `Sync finished: found ${plural(res.framesFound, 'frame')} and ${plural(res.stickersFound, 'sticker')} on GitHub.`,
       ];
       if (res.framesFound + res.stickersFound === 0 && res.issues.length === 0) {
         parts.push(
-          `Tidak ada file gambar (.png, .webp, .jpg, .svg) di folder ${res.folders.join(', ')} pada branch ${GITHUB_ASSET_CONFIG.branch}. Pastikan file sudah ter-commit ke branch tersebut.`
+          `No image files (.png, .webp, .jpg, .svg) found in ${res.folders.join(', ')} on branch ${GITHUB_ASSET_CONFIG.branch}. Make sure the files are committed to that branch.`
         );
       }
-      if (res.issues.length > 0) parts.push(`Masalah: ${res.issues.join(' | ')}`);
+      if (res.issues.length > 0) parts.push(`Problems: ${res.issues.join(' | ')}`);
       setSyncIsError(res.issues.length > 0 || res.framesFound + res.stickersFound === 0);
       setSyncNotice(parts.join(' '));
     } catch (err) {
       setSyncIsError(true);
-      setSyncNotice(`Gagal sinkronisasi: ${(err as Error).message}`);
+      setSyncNotice(`Sync failed: ${(err as Error).message}`);
     } finally {
       setSyncingGithub(false);
     }
@@ -188,7 +191,7 @@ export const AdminDashboardPage: React.FC = () => {
     clearAssetsCache();
     await loadDashboardData(false);
     await refreshAssets();
-    alert(`Frame "${frame.name}" berhasil disimpan.`);
+    alert(`Frame "${frame.name}" saved.`);
   };
 
   const handleSaveStickerEdit = async (sticker: any) => {
@@ -213,7 +216,7 @@ export const AdminDashboardPage: React.FC = () => {
     clearAssetsCache();
     await loadDashboardData(false);
     await refreshAssets();
-    alert(`Sticker "${sticker.name}" berhasil disimpan.`);
+    alert(`Sticker "${sticker.name}" saved.`);
   };
 
   const handleUploadFrame = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -259,17 +262,17 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
-  /** Ganti layout 3 foto / 4 foto sebuah frame. Posisi slot direset ke default layout baru. */
+  /** Change a frame's photo layout. Slot positions are reset to the defaults of the new layout. */
   const handleChangePhotoLayout = async (frame: any, count: PhotoCount) => {
     if (frame.photo_count === count) return;
     if (String(frame.id).startsWith('default-')) {
-      alert('Frame bawaan tidak bisa diubah layout-nya. Upload frame sendiri atau sinkronkan dari GitHub.');
+      alert('Built-in frames cannot change layout. Upload your own frame or sync one from GitHub.');
       return;
     }
     const ok = window.confirm(
-      `Ganti layout "${frame.name}" ke ${PHOTO_LAYOUTS[count].title}?\n\n` +
-        `Susunan: ${PHOTO_LAYOUTS[count].arrangement}.\n` +
-        'Posisi slot akan direset ke posisi default layout ini (atur ulang lewat tab Slot jika perlu).'
+      `Change the layout of "${frame.name}" to ${PHOTO_LAYOUTS[count].title}?\n\n` +
+        `Arrangement: ${PHOTO_LAYOUTS[count].arrangement}.\n` +
+        'Slot positions will be reset to the defaults of this layout (adjust them again in the Camera & Frame Slots tab if needed).'
     );
     if (!ok) return;
 
@@ -297,7 +300,7 @@ export const AdminDashboardPage: React.FC = () => {
         .upsert(payload, { onConflict: 'github_path' })
         .select('id')
         .single();
-      if (error || !data?.id) return alert(`Gagal menyimpan layout: ${error?.message ?? 'frame tidak ditemukan'}`);
+      if (error || !data?.id) return alert(`Failed to save the layout: ${error?.message ?? 'frame not found'}`);
       frameId = data.id;
     } else {
       // Hanya ubah kolom layout agar image_path (path storage) tidak tertimpa.
@@ -305,7 +308,7 @@ export const AdminDashboardPage: React.FC = () => {
         .from('frames')
         .update({ photo_count: count, slot_count: defaultSlots.length })
         .eq('id', frame.id);
-      if (error) return alert(`Gagal menyimpan layout: ${error.message}`);
+      if (error) return alert(`Failed to save the layout: ${error.message}`);
     }
 
     await supabase.from('frame_slots').delete().eq('frame_id', frameId);
@@ -325,7 +328,7 @@ export const AdminDashboardPage: React.FC = () => {
         rotation_deg: slot.rotation_deg,
       }))
     );
-    if (slotsError) alert(`Layout tersimpan, tetapi slot gagal dibuat: ${slotsError.message}`);
+    if (slotsError) alert(`Layout saved, but the slots could not be created: ${slotsError.message}`);
 
     clearAssetsCache();
     await loadDashboardData(false);
@@ -382,19 +385,19 @@ export const AdminDashboardPage: React.FC = () => {
   const handleSaveSlotConfig = async (slot: any) => {
     if (!isOwnerOrAdmin) return;
     if (!isPersistedFrameId(selectedFrameId)) {
-      alert('Frame ini belum tersimpan di database. Tekan "Sync GitHub" di tab Frames terlebih dahulu.');
+      alert('This frame is not saved in the database yet. Press "Sync GitHub" in the Frames tab first.');
       return;
     }
     const error = await saveSlotRow(slot);
     clearAssetsCache();
     await refreshAssets();
-    alert(error ? `Gagal menyimpan Slot #${slot.slot_index}: ${error}` : `Konfigurasi Slot #${slot.slot_index} tersimpan.`);
+    alert(error ? `Failed to save Slot #${slot.slot_index}: ${error}` : `Slot #${slot.slot_index} saved.`);
   };
 
   const handleSaveAllSlots = async () => {
     if (!isOwnerOrAdmin) return;
     if (!isPersistedFrameId(selectedFrameId)) {
-      alert('Frame ini belum tersimpan di database. Tekan "Sync GitHub" di tab Frames terlebih dahulu.');
+      alert('This frame is not saved in the database yet. Press "Sync GitHub" in the Frames tab first.');
       return;
     }
     const errors: string[] = [];
@@ -406,8 +409,8 @@ export const AdminDashboardPage: React.FC = () => {
     await refreshAssets();
     alert(
       errors.length > 0
-        ? `Sebagian slot gagal disimpan:\n${errors.join('\n')}`
-        : `Semua ${slots.length} slot tersimpan.`
+        ? `Some slots could not be saved:\n${errors.join('\n')}`
+        : `All ${slots.length} slots saved.`
     );
   };
 
@@ -417,7 +420,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   const githubFolderLabel = GITHUB_ASSET_CONFIG.owner
     ? `${GITHUB_ASSET_CONFIG.owner}/${GITHUB_ASSET_CONFIG.repo}/${GITHUB_ASSET_CONFIG.basePath}`
-    : `${GITHUB_ASSET_CONFIG.repo}/${GITHUB_ASSET_CONFIG.basePath} (set VITE_GITHUB_OWNER di Vercel)`;
+    : `${GITHUB_ASSET_CONFIG.repo}/${GITHUB_ASSET_CONFIG.basePath} (set VITE_GITHUB_OWNER in Vercel)`;
 
   return (
     <div className="min-h-app flex flex-col bg-[#E9ECE9] text-[#101014]">
@@ -434,7 +437,7 @@ export const AdminDashboardPage: React.FC = () => {
           onClick={signOut}
           className="btn-pop bg-[#8B1232] px-4 py-1.5 text-xs font-semibold text-[#E9ECE9]"
         >
-          Keluar
+          Sign out
         </button>
       </div>
 
@@ -467,15 +470,15 @@ export const AdminDashboardPage: React.FC = () => {
         {tab === 'overview' && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="bg-[#8B1232] text-[#E9ECE9] p-6 shadow-vara-card">
-              <div className="text-xs uppercase">Total Sesi Aktif</div>
+              <div className="text-xs uppercase">Active Sessions</div>
               <div className="text-4xl font-black mt-2">{stats.totalSessions}</div>
             </div>
             <div className="bg-[#4D674F] text-[#E9ECE9] p-6 shadow-vara-card">
-              <div className="text-xs uppercase">Total Foto Tersimpan</div>
+              <div className="text-xs uppercase">Saved Photos</div>
               <div className="text-4xl font-black mt-2">{stats.totalPhotos}</div>
             </div>
             <div className="bg-[#194765] text-[#E9ECE9] p-6 shadow-vara-card">
-              <div className="text-xs uppercase">Total File Export & Live Photo</div>
+              <div className="text-xs uppercase">Exported Files & Live Photos</div>
               <div className="text-4xl font-black mt-2">{stats.totalExports}</div>
             </div>
           </div>
@@ -485,9 +488,9 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 bg-[#D9D9D9] p-4 border-2 border-[#3D3D3F]">
               <div>
-                <div className="font-bold text-sm">Auto-Sync GitHub Folder & Upload Frame</div>
+                <div className="font-bold text-sm">GitHub Folder Auto-Sync & Frame Upload</div>
                 <div className="text-[11px] text-[#3D3D3F]">
-                  Folder GitHub: <strong>{githubFolderLabel}/frame</strong> (atau <strong>public/assets/frames</strong>)
+                  GitHub folder: <strong>{githubFolderLabel}/frame</strong> (or <strong>public/assets/frames</strong>)
                 </div>
                 {syncNotice && (
                   <div
@@ -509,7 +512,7 @@ export const AdminDashboardPage: React.FC = () => {
                   <span>{syncingGithub ? 'Syncing...' : 'Sync GitHub'}</span>
                 </button>
                 <label className="inline-flex items-center gap-1.5 text-xs font-semibold">
-                  <span>Frame baru untuk</span>
+                  <span>New frame for</span>
                   <select
                     value={newFrameLayout}
                     onChange={(e) => setNewFrameLayout(Number(e.target.value) as PhotoCount)}
@@ -536,7 +539,7 @@ export const AdminDashboardPage: React.FC = () => {
                           {f.source || 'github'}
                         </span>
                         <span className="text-[10px] font-bold px-1.5 py-0.5 bg-[#8B1232] text-[#E9ECE9]">
-                          {f.photo_count ?? 4} foto
+                          {photoCountLabel(f.photo_count ?? 4)}
                         </span>
                       </span>
                       <span className="text-[10px] text-[#3D3D3F]">#{f.sort_order ?? idx + 1}</span>
@@ -558,9 +561,9 @@ export const AdminDashboardPage: React.FC = () => {
                       >
                         {frameSizes[f.id].w}×{frameSizes[f.id].h} px
                         {frameSizes[f.id].w < (f.canvas_width || 1200) * 0.95 &&
-                          ` — resolusi rendah, hasil export bisa terlihat pecah. Ekspor ulang frame minimal ${
+                          ` — low resolution: the exported image may look blurry. Re-export the frame at least ${
                             f.canvas_width || 1200
-                          }×${f.canvas_height || 1800} px (ideal 2× lebih besar).`}
+                          }×${f.canvas_height || 1800} px (ideally 2× larger).`}
                       </div>
                     )}
 
@@ -573,7 +576,7 @@ export const AdminDashboardPage: React.FC = () => {
                           copy[idx] = { ...f, name: e.target.value };
                           setFrames(copy);
                         }}
-                        placeholder="Nama Frame"
+                        placeholder="Frame name"
                         className="w-full bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] font-bold text-xs"
                       />
                       <div className="grid grid-cols-2 gap-1.5">
@@ -585,7 +588,7 @@ export const AdminDashboardPage: React.FC = () => {
                             copy[idx] = { ...f, category: e.target.value };
                             setFrames(copy);
                           }}
-                          placeholder="Kategori"
+                          placeholder="Category"
                           className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
                         />
                         <input
@@ -596,21 +599,21 @@ export const AdminDashboardPage: React.FC = () => {
                             copy[idx] = { ...f, sort_order: parseInt(e.target.value, 10) || 0 };
                             setFrames(copy);
                           }}
-                          placeholder="Urutan"
-                          title="Urutan Tampil"
+                          placeholder="Order"
+                          title="Display order"
                           className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
                         />
                       </div>
                       <label className="flex flex-col gap-0.5">
-                        <span className="text-[10px] font-bold">Layout Foto</span>
+                        <span className="text-[10px] font-bold">Photo layout</span>
                         <select
                           value={f.photo_count ?? 4}
                           disabled={!isOwnerOrAdmin || String(f.id).startsWith('default-')}
                           onChange={(e) => handleChangePhotoLayout(f, Number(e.target.value) as PhotoCount)}
                           title={
                             String(f.id).startsWith('default-')
-                              ? 'Frame bawaan tidak bisa diubah layout-nya'
-                              : 'Pilih untuk sesi 3 foto atau 4 foto'
+                              ? 'Built-in frames cannot change layout'
+                              : 'Choose which photo set this frame is for'
                           }
                           className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
                         >
@@ -630,14 +633,14 @@ export const AdminDashboardPage: React.FC = () => {
                       className="btn-pop px-2 py-1 text-[11px] font-bold bg-[#194765] text-[#E9ECE9] inline-flex items-center gap-1"
                     >
                       <Check className="w-3 h-3" />
-                      <span>Simpan</span>
+                      <span>Save</span>
                     </button>
                     <button
                       onClick={() => {
                         setSelectedFrameId(f.id);
                         setTab('camera_slots');
                       }}
-                      title="Atur Posisi Slot Foto"
+                      title="Adjust photo slot positions"
                       className="btn-pop px-2 py-1 text-[11px] font-bold bg-[#382F29] text-[#E9ECE9] inline-flex items-center gap-1"
                     >
                       <Sliders className="w-3 h-3" />
@@ -652,7 +655,7 @@ export const AdminDashboardPage: React.FC = () => {
                         f.is_active ? 'bg-[#4D674F]' : 'bg-[#3D3D3F]'
                       }`}
                     >
-                      {f.is_active ? 'Aktif' : 'Nonaktif'}
+                      {f.is_active ? 'Active' : 'Inactive'}
                     </button>
                     {isOwnerOrAdmin && f.source !== 'github' && !String(f.id).startsWith('default-') && (
                       <button
@@ -664,7 +667,7 @@ export const AdminDashboardPage: React.FC = () => {
                         }}
                         className="btn-pop px-2 py-1 text-[11px] bg-[#8B1232] text-[#E9ECE9]"
                       >
-                        Hapus
+                        Delete
                       </button>
                     )}
                   </div>
@@ -683,7 +686,7 @@ export const AdminDashboardPage: React.FC = () => {
             >
               {frames.map((f) => (
                 <option key={f.id} value={f.id}>
-                  {f.name} ({f.photo_count ?? 4} foto)
+                  {f.name} ({photoCountLabel(f.photo_count ?? 4)})
                 </option>
               ))}
             </select>
@@ -696,14 +699,14 @@ export const AdminDashboardPage: React.FC = () => {
                 </div>
                 {selectedLayout === 3 && (
                   <div className="text-[#3D3D3F]">
-                    Slot 1–3 ada di kolom kiri dan slot 4–6 di kolom kanan. Slot yang diisi nomor foto yang
-                    sama akan menampilkan foto yang sama, dan geser/zoom di editor berlaku untuk keduanya.
+                    Slots 1–3 are in the left column and slots 4–6 in the right column. Slots assigned the same
+                    photo number show the same photo, and zoom/position changes in the editor apply to both.
                   </div>
                 )}
                 {isOwnerOrAdmin && (
                   <button
                     onClick={() => {
-                      if (!window.confirm('Kembalikan semua slot ke posisi default layout ini? (belum disimpan)')) return;
+                      if (!window.confirm('Reset all slots to the default positions of this layout? (not saved yet)')) return;
                       setSlots(
                         buildDefaultSlots(selectedLayout).map((slot, i) => ({
                           ...slots[i],
@@ -715,7 +718,7 @@ export const AdminDashboardPage: React.FC = () => {
                     }}
                     className="btn-pop bg-[#382F29] text-[#E9ECE9] px-3 py-1.5 text-xs font-bold"
                   >
-                    Reset posisi ke default {PHOTO_LAYOUTS[selectedLayout].title}
+                    Reset positions to default {PHOTO_LAYOUTS[selectedLayout].title}
                   </button>
                 )}
               </div>
@@ -752,7 +755,7 @@ export const AdminDashboardPage: React.FC = () => {
                     onClick={handleSaveAllSlots}
                     className="btn-pop w-full bg-[#4D674F] text-[#E9ECE9] px-3 py-2 text-xs font-bold"
                   >
-                    Simpan Semua Slot
+                    Save All Slots
                   </button>
                 )}
               </div>
@@ -777,7 +780,7 @@ export const AdminDashboardPage: React.FC = () => {
                       )}
                     </div>
                     <label className="flex items-center gap-1 text-xs font-semibold">
-                      <span>Diisi Foto</span>
+                      <span>Holds photo</span>
                       <select
                         value={slot.photo_index ?? slot.slot_index}
                         onChange={(e) => {
@@ -820,7 +823,7 @@ export const AdminDashboardPage: React.FC = () => {
                       onClick={() => handleSaveSlotConfig(slot)}
                       className="btn-pop bg-[#194765] text-[#E9ECE9] px-3 py-1.5 text-xs font-bold"
                     >
-                      Simpan Slot #{slot.slot_index}
+                      Save Slot #{slot.slot_index}
                     </button>
                   )}
                 </div>
@@ -834,9 +837,9 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 bg-[#D9D9D9] p-4 border-2 border-[#3D3D3F]">
               <div>
-                <div className="font-bold text-sm">Auto-Sync GitHub Folder & Upload Sticker</div>
+                <div className="font-bold text-sm">GitHub Folder Auto-Sync & Sticker Upload</div>
                 <div className="text-[11px] text-[#3D3D3F]">
-                  Folder GitHub: <strong>{githubFolderLabel}/sticker</strong> (atau <strong>public/assets/stickers</strong>)
+                  GitHub folder: <strong>{githubFolderLabel}/sticker</strong> (or <strong>public/assets/stickers</strong>)
                 </div>
                 {syncNotice && (
                   <div
@@ -882,7 +885,7 @@ export const AdminDashboardPage: React.FC = () => {
                           copy[idx] = { ...st, name: e.target.value };
                           setStickers(copy);
                         }}
-                        placeholder="Nama Sticker"
+                        placeholder="Sticker name"
                         className="w-full bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] font-bold text-xs"
                       />
                       <div className="grid grid-cols-2 gap-1.5">
@@ -894,7 +897,7 @@ export const AdminDashboardPage: React.FC = () => {
                             copy[idx] = { ...st, category: e.target.value };
                             setStickers(copy);
                           }}
-                          placeholder="Kategori"
+                          placeholder="Category"
                           className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
                         />
                         <input
@@ -905,8 +908,8 @@ export const AdminDashboardPage: React.FC = () => {
                             copy[idx] = { ...st, sort_order: parseInt(e.target.value, 10) || 0 };
                             setStickers(copy);
                           }}
-                          placeholder="Urutan"
-                          title="Urutan Tampil"
+                          placeholder="Order"
+                          title="Display order"
                           className="bg-[#E9ECE9] px-2 py-1 border border-[#3D3D3F] text-[11px]"
                         />
                       </div>
@@ -919,7 +922,7 @@ export const AdminDashboardPage: React.FC = () => {
                       className="btn-pop px-2 py-1 text-[11px] font-bold bg-[#194765] text-[#E9ECE9] inline-flex items-center gap-1"
                     >
                       <Check className="w-3 h-3" />
-                      <span>Simpan</span>
+                      <span>Save</span>
                     </button>
                     <button
                       onClick={async () => {
@@ -930,7 +933,7 @@ export const AdminDashboardPage: React.FC = () => {
                         st.is_active ? 'bg-[#4D674F]' : 'bg-[#3D3D3F]'
                       }`}
                     >
-                      {st.is_active ? 'Aktif' : 'Nonaktif'}
+                      {st.is_active ? 'Active' : 'Inactive'}
                     </button>
                     {isOwnerOrAdmin && st.source !== 'github' && !String(st.id).startsWith('st-') && (
                       <button
@@ -942,7 +945,7 @@ export const AdminDashboardPage: React.FC = () => {
                         }}
                         className="btn-pop px-2 py-1 text-[11px] bg-[#8B1232] text-[#E9ECE9]"
                       >
-                        Hapus
+                        Delete
                       </button>
                     )}
                   </div>
@@ -976,7 +979,7 @@ export const AdminDashboardPage: React.FC = () => {
                       flt.is_active ? 'bg-[#4D674F]' : 'bg-[#3D3D3F]'
                     }`}
                   >
-                    {flt.is_active ? 'Aktif' : 'Nonaktif'}
+                    {flt.is_active ? 'Active' : 'Inactive'}
                   </button>
                 )}
               </div>
@@ -987,9 +990,9 @@ export const AdminDashboardPage: React.FC = () => {
         {tab === 'settings' && settings && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div className="bg-[#D9D9D9] p-5 border-2 border-[#3D3D3F] space-y-3 text-xs">
-              <h3 className="font-bold text-sm uppercase">Pengaturan Sesi Booth</h3>
+              <h3 className="font-bold text-sm uppercase">Booth Session Settings</h3>
               <label className="block">
-                <span className="font-bold">Countdown (Detik)</span>
+                <span className="font-bold">Countdown (seconds)</span>
                 <input
                   type="number"
                   disabled={!isOwner}
@@ -1001,7 +1004,7 @@ export const AdminDashboardPage: React.FC = () => {
                 />
               </label>
               <label className="block">
-                <span className="font-bold">Masa Penyimpanan Otomatis (Hari)</span>
+                <span className="font-bold">Automatic Retention (days)</span>
                 <input
                   type="number"
                   disabled={!isOwner}
@@ -1013,7 +1016,7 @@ export const AdminDashboardPage: React.FC = () => {
                 />
               </label>
               <div className="block">
-                <span className="font-bold">Pilihan Jumlah Foto di Halaman "Choose your Option"</span>
+                <span className="font-bold">Photo-count options on the "Choose your Option" page</span>
                 <div className="mt-1 flex flex-wrap gap-2">
                   {PHOTO_COUNTS.map((count) => {
                     const key = `enable_${count}_photo` as
@@ -1032,14 +1035,14 @@ export const AdminDashboardPage: React.FC = () => {
                           enabled ? 'bg-[#4D674F]' : 'bg-[#3D3D3F]'
                         }`}
                       >
-                        {PHOTO_LAYOUTS[count].title}: {enabled ? 'Aktif' : 'Nonaktif'}
+                        {PHOTO_LAYOUTS[count].title}: {enabled ? 'Active' : 'Inactive'}
                       </button>
                     );
                   })}
                 </div>
                 <p className="mt-1 text-[11px] text-[#3D3D3F]">
-                  Jika hanya satu yang aktif, tamu langsung masuk ke sesi foto tanpa memilih. Jika keduanya
-                  dimatikan, keduanya tetap tampil.
+                  If only one option is on, guests go straight to the photo session without choosing. If all
+                  of them are turned off, all stay visible.
                 </p>
               </div>
               {isOwner ? (
@@ -1057,18 +1060,18 @@ export const AdminDashboardPage: React.FC = () => {
                       })
                       .eq('id', 1);
                     if (error) {
-                      alert(`Gagal menyimpan: ${error.message}\n\nPastikan migration 005 dan 006 (photo layouts) sudah dijalankan di Supabase.`);
+                      alert(`Failed to save: ${error.message}\n\nMake sure migrations 005 and 006 (photo layouts) have been run in Supabase.`);
                       return;
                     }
-                    alert('Pengaturan aplikasi diperbarui.');
+                    alert('Settings updated.');
                   }}
                   className="btn-pop bg-[#8B1232] text-[#E9ECE9] px-4 py-2 font-bold"
                 >
-                  Simpan Pengaturan
+                  Save Settings
                 </button>
               ) : (
                 <p className="text-[#8B1232] font-semibold">
-                  Hanya role OWNER yang dapat mengubah pengaturan kritis.
+                  Only the OWNER role can change these settings.
                 </p>
               )}
             </div>

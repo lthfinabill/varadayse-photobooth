@@ -36,7 +36,7 @@ export const AdminLoginPage: React.FC = () => {
           {err && <p className="text-xs text-[#8B1232] font-semibold">{err}</p>}
 
           <div>
-            <label className="block text-xs font-bold mb-1">Email Staff</label>
+            <label className="block text-xs font-bold mb-1">Staff Email</label>
             <input
               type="email"
               required
@@ -62,7 +62,7 @@ export const AdminLoginPage: React.FC = () => {
             disabled={submitting}
             className="btn-pop w-full bg-[#3D3D3F] hover:bg-[#2b2b2d] text-[#E9ECE9] py-2.5 text-sm font-bold"
           >
-            {submitting ? 'Memeriksa...' : 'Masuk Studio Dashboard'}
+            {submitting ? 'Checking...' : 'Sign in to Studio Dashboard'}
           </button>
         </form>
       </main>

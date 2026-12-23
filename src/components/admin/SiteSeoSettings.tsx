@@ -52,7 +52,7 @@ export const SiteSeoSettings: React.FC = () => {
       const { data } = supabase.storage.from('frames').getPublicUrl(filePath);
       setForm((prev) => ({ ...prev, [field]: data.publicUrl }));
     } else {
-      setStatusMsg(`Gagal upload: ${uploadError.message}`);
+      setStatusMsg(`Upload failed: ${uploadError.message}`);
     }
     setUploading(false);
   };
@@ -74,10 +74,10 @@ export const SiteSeoSettings: React.FC = () => {
       .eq('id', 1);
 
     if (error) {
-      setStatusMsg(`Gagal menyimpan: ${error.message}`);
+      setStatusMsg(`Failed to save: ${error.message}`);
     } else {
       applyMetadataToDOM(form);
-      setStatusMsg('Pengaturan Web, Favicon & SEO berhasil diperbarui!');
+      setStatusMsg('Site, favicon, and SEO settings updated!');
     }
     setSaving(false);
   };
@@ -87,10 +87,10 @@ export const SiteSeoSettings: React.FC = () => {
       onSubmit={handleSave}
       className="bg-[#D9D9D9] p-5 border-2 border-[#3D3D3F] space-y-3 text-xs text-[#101014]"
     >
-      <h3 className="font-bold text-sm uppercase">Identitas Web, Favicon & SEO</h3>
+      <h3 className="font-bold text-sm uppercase">Site Identity, Favicon & SEO</h3>
 
       <div>
-        <label className="block font-bold mb-1">Nama Web (Judul Tab Browser)</label>
+        <label className="block font-bold mb-1">Site Name (Browser Tab Title)</label>
         <input
           type="text"
           value={form.siteTitle}
@@ -102,7 +102,7 @@ export const SiteSeoSettings: React.FC = () => {
       </div>
 
       <div>
-        <label className="block font-bold mb-1">Favicon (Upload PNG/ICO atau Tempel URL)</label>
+        <label className="block font-bold mb-1">Favicon (upload a PNG/ICO or paste a URL)</label>
         <div className="flex flex-wrap items-center gap-2">
           <img
             src={form.faviconUrl}
@@ -128,24 +128,24 @@ export const SiteSeoSettings: React.FC = () => {
       </div>
 
       <div>
-        <label className="block font-bold mb-1">Deskripsi SEO (Meta Description)</label>
+        <label className="block font-bold mb-1">SEO Description (Meta Description)</label>
         <textarea
           rows={3}
           value={form.metaDescription}
           onChange={(e) => setForm({ ...form, metaDescription: e.target.value })}
           className="w-full bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
-          placeholder="Deskripsi singkat aplikasi yang muncul di hasil pencarian Google..."
+          placeholder="Short description of the app shown in Google search results..."
         />
       </div>
 
       <div>
-        <label className="block font-bold mb-1">Kata Kunci SEO (Pisahkan dengan koma)</label>
+        <label className="block font-bold mb-1">SEO Keywords (comma-separated)</label>
         <input
           type="text"
           value={form.metaKeywords}
           onChange={(e) => setForm({ ...form, metaKeywords: e.target.value })}
           className="w-full bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
-          placeholder="photobooth, varadayse, studio foto, live photo"
+          placeholder="photobooth, varadayse, photo studio, live photo"
         />
       </div>
 
@@ -177,7 +177,7 @@ export const SiteSeoSettings: React.FC = () => {
         disabled={saving}
         className="btn-pop bg-[#8B1232] text-[#E9ECE9] px-4 py-2 text-xs font-bold"
       >
-        {saving ? 'Menyimpan...' : 'Simpan Pengaturan SEO & Branding'}
+        {saving ? 'Saving...' : 'Save SEO & Branding Settings'}
       </button>
     </form>
   );
