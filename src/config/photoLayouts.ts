@@ -7,7 +7,7 @@ export interface PhotoLayoutInfo {
   count: PhotoCount;
   title: string;
   tagline: string;
-  /** Penjelasan susunan foto di frame (untuk panel admin). */
+  /** Description of how the photos are arranged on the frame (shown in the admin dashboard). */
   arrangement: string;
 }
 
@@ -16,27 +16,32 @@ export const PHOTO_LAYOUTS: Record<PhotoCount, PhotoLayoutInfo> = {
     count: 4,
     title: '4 Photo',
     tagline: 'Four shots, more moments to capture.',
-    arrangement: '2 foto di kiri + 2 foto di kanan (4 foto berbeda)',
+    arrangement: '2 photos on the left + 2 on the right (4 different photos)',
   },
   3: {
     count: 3,
     title: '3 Photo',
     tagline: 'A quick set of three shots. Make every pose count.',
-    arrangement: '3 foto di kiri + 3 foto yang sama di kanan (6 slot, 3 foto)',
+    arrangement: '3 photos on the left + the same 3 photos on the right (6 slots, 3 photos)',
   },
   6: {
     count: 6,
     title: '6 Photo',
     tagline: 'Six poses, six moods. Show them all.',
-    arrangement: '3 foto di kiri + 3 foto di kanan (6 foto berbeda)',
+    arrangement: '3 photos on the left + 3 on the right (6 different photos)',
   },
   1: {
     count: 1,
     title: '1 Photo',
     tagline: 'Just one frame. Make it unforgettable.',
-    arrangement: '1 foto besar di tengah frame',
+    arrangement: '1 large photo in the middle of the frame',
   },
 };
+
+/** "1 photo" / "3 photos" label for the admin dashboard. */
+export function photoCountLabel(count: number): string {
+  return `${count} photo${count === 1 ? '' : 's'}`;
+}
 
 /** Foto ke berapa yang mengisi sebuah slot frame. */
 export function photoIndexOf(slot: { slot_index: number; photo_index?: number | null }): number {
@@ -62,10 +67,10 @@ export function inferPhotoCountFromName(fileName: string): PhotoCount {
 }
 
 /** Sisi (kiri/kanan) sebuah slot pada layout dua kolom; null jika layout tidak dua kolom. */
-export function slotSideLabel(count: PhotoCount, slotIndex: number): 'kiri' | 'kanan' | null {
+export function slotSideLabel(count: PhotoCount, slotIndex: number): 'left' | 'right' | null {
   if (count === 1) return null;
-  if (count === 3) return slotIndex <= 3 ? 'kiri' : 'kanan'; // 1-3 kolom kiri, 4-6 kolom kanan
-  return slotIndex % 2 === 1 ? 'kiri' : 'kanan'; // urut per baris: kiri, kanan, kiri, kanan ...
+  if (count === 3) return slotIndex <= 3 ? 'left' : 'right'; // 1-3 kolom kiri, 4-6 kolom kanan
+  return slotIndex % 2 === 1 ? 'left' : 'right'; // urut per baris: kiri, kanan, kiri, kanan ...
 }
 
 export type SlotGeometry = Pick<

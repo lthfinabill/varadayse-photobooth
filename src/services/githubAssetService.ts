@@ -89,22 +89,22 @@ async function githubJson(url: string): Promise<GitHubJson> {
     if (res.status === 403 || res.status === 429) {
       const reset = Number(res.headers.get('x-ratelimit-reset'));
       const when = reset
-        ? new Date(reset * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+        ? new Date(reset * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         : null;
       return {
         ok: false,
-        issue: `Batas GitHub API tercapai${when ? `, coba lagi sekitar ${when}` : ''}.`,
+        issue: `GitHub API rate limit reached${when ? `, try again around ${when}` : ''}.`,
       };
     }
     if (res.status === 404) {
       return {
         ok: false,
-        issue: `Repo atau branch tidak ditemukan (${owner}/${repo}@${branch}). Cek VITE_GITHUB_OWNER, VITE_GITHUB_REPO, dan VITE_GITHUB_BRANCH.`,
+        issue: `Repository or branch not found (${owner}/${repo}@${branch}). Check VITE_GITHUB_OWNER, VITE_GITHUB_REPO, and VITE_GITHUB_BRANCH.`,
       };
     }
-    return { ok: false, issue: `GitHub API membalas status ${res.status}.` };
+    return { ok: false, issue: `GitHub API responded with status ${res.status}.` };
   } catch {
-    return { ok: false, issue: 'Tidak bisa menghubungi GitHub (cek koneksi internet).' };
+    return { ok: false, issue: 'Could not reach GitHub (check the internet connection).' };
   }
 }
 
@@ -131,7 +131,7 @@ export async function scanGitHubAssets(): Promise<GitHubScanResult> {
 
   const tree: Array<{ path: string; type: string; sha: string }> = treeRes.data?.tree ?? [];
   const issues: string[] = [];
-  if (treeRes.data?.truncated) issues.push('Daftar file GitHub terlalu besar dan terpotong.');
+  if (treeRes.data?.truncated) issues.push('The GitHub file list is too large and was truncated.');
 
   const pick = (dirs: string[]): GitHubAssetFile[] => {
     const seen = new Set<string>();
@@ -195,7 +195,7 @@ export async function syncGitHubAssetsToSupabase(): Promise<{
   const ghStickers = scan.stickers;
   const issues = [...scan.issues];
   const noteError = (label: string, error: { message?: string } | null | undefined) => {
-    const text = `Supabase (${label}): ${error?.message ?? 'gagal menyimpan'}`;
+    const text = `Supabase (${label}): ${error?.message ?? 'failed to save'}`;
     if (error && !issues.includes(text)) issues.push(text);
   };
   const result = () => ({

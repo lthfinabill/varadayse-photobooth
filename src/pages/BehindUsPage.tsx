@@ -1,17 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Instagram, Linkedin, Mail } from 'lucide-react';
 import { Header, LiveTimeBadge } from '../components/common/VaradayseLogo';
-import { BEHIND_US, BehindUsContact, buildSubmitMailto } from '../config/behindUs';
+import { buildSubmitMailto, initialsOf, toParagraphs } from '../config/behindUs';
+import { useBehindUs } from '../services/behindUsService';
 
 const STEP_COLORS = ['#8B1232', '#4D674F', '#194765', '#382F29'];
 
 /** Kartu bergaya editor: kotak abu dengan bilah judul berwarna. */
-const Card: React.FC<{ title: string; color: string; children: React.ReactNode }> = ({
-  title,
-  color,
-  children,
-}) => (
+const Card: React.FC<{
+  title: string;
+  color: string;
+  children: React.ReactNode;
+}> = ({ title, color, children }) => (
   <section className="bg-[#D9D9D9] shadow-vara-card">
     <h2
       className="px-4 md:px-6 py-2.5 text-sm md:text-base font-semibold tracking-tight text-[#E9ECE9]"
@@ -23,7 +24,9 @@ const Card: React.FC<{ title: string; color: string; children: React.ReactNode }
   </section>
 );
 
-const ContactIcon: React.FC<{ id: BehindUsContact['id'] }> = ({ id }) => {
+type ContactId = 'email' | 'behance' | 'linkedin' | 'instagram';
+
+const ContactIcon: React.FC<{ id: ContactId }> = ({ id }) => {
   switch (id) {
     case 'email':
       return <Mail size={22} strokeWidth={2} />;
@@ -38,8 +41,34 @@ const ContactIcon: React.FC<{ id: BehindUsContact['id'] }> = ({ id }) => {
 };
 
 export const BehindUsPage: React.FC = () => {
-  const { story, maker, how, contact, submit } = BEHIND_US;
+  const { content: c } = useBehindUs();
   const [photoFailed, setPhotoFailed] = useState(false);
+
+  // Foto bawaan bisa gagal dimuat sebelum isi dari database tiba; coba lagi saat URL foto berganti.
+  useEffect(() => {
+    setPhotoFailed(false);
+  }, [c.makerPhoto]);
+
+  // Tombol kontak hanya tampil jika tautannya diisi
+  type ContactItem = { id: ContactId; label: string; href: string; external: boolean };
+  const contacts = (
+    [
+      {
+        id: 'email',
+        label: 'Email',
+        href: c.contactEmail ? `mailto:${c.contactEmail}` : '',
+        external: false,
+      },
+      { id: 'behance', label: 'Behance', href: c.behanceUrl, external: true },
+      { id: 'linkedin', label: 'LinkedIn', href: c.linkedinUrl, external: true },
+      {
+        id: 'instagram',
+        label: 'Instagram',
+        href: c.instagramUrl,
+        external: true,
+      },
+    ] as ContactItem[]
+  ).filter((item) => item.href.trim() !== '');
 
   return (
     <div className="min-h-app flex flex-col bg-[#E9ECE9] text-[#101014] relative overflow-hidden">
@@ -58,33 +87,34 @@ export const BehindUsPage: React.FC = () => {
 
       <main className="flex-1 relative z-10 w-full max-w-4xl mx-auto px-5 md:px-8 py-8 md:py-12 space-y-7 md:space-y-9">
         <header className="text-center">
-          <h1 className="text-[1.9rem] sm:text-5xl md:text-6xl font-semibold tracking-tight">{BEHIND_US.title}</h1>
-          <p className="mt-2 text-xs md:text-sm max-w-md mx-auto">{BEHIND_US.intro}</p>
+          <h1 className="text-[1.9rem] sm:text-5xl md:text-6xl font-semibold tracking-tight">Behind Us</h1>
+          <p className="mt-2 text-xs md:text-sm max-w-md mx-auto">{c.intro}</p>
         </header>
 
-        <Card title={story.heading} color="#8B1232">
+        <Card title={c.storyHeading} color="#8B1232">
           <div className="space-y-3 text-sm md:text-base leading-relaxed max-w-2xl">
-            {story.paragraphs.map((p) => (
+            {toParagraphs(c.story).map((p) => (
               <p key={p}>{p}</p>
             ))}
           </div>
         </Card>
 
-        <Card title={maker.heading} color="#4D674F">
+        <Card title={c.makerHeading} color="#4D674F">
           <div className="grid md:grid-cols-[230px_1fr] gap-7 md:gap-10 items-center">
             <div className="mx-auto w-[190px] md:w-[230px] -rotate-[2deg] bg-[#E9ECE9] p-2 pb-8 shadow-vara-card">
-              {photoFailed ? (
+              {photoFailed || !c.makerPhoto ? (
                 <div
                   role="img"
-                  aria-label={maker.name}
+                  aria-label={c.makerName}
                   className="aspect-[4/5] w-full bg-[#3D3D3F] text-[#E9ECE9] flex items-center justify-center text-5xl font-semibold tracking-tight"
                 >
-                  {maker.initials}
+                  {initialsOf(c.makerName)}
                 </div>
               ) : (
                 <img
-                  src={maker.photo}
-                  alt={maker.name}
+                  key={c.makerPhoto}
+                  src={c.makerPhoto}
+                  alt={c.makerName}
                   onError={() => setPhotoFailed(true)}
                   className="aspect-[4/5] w-full object-cover bg-[#3D3D3F]"
                 />
@@ -92,12 +122,12 @@ export const BehindUsPage: React.FC = () => {
             </div>
 
             <div className="text-center md:text-left">
-              <h3 className="text-xl md:text-2xl font-semibold tracking-tight">{maker.name}</h3>
+              <h3 className="text-xl md:text-2xl font-semibold tracking-tight">{c.makerName}</h3>
               <p className="mt-1 text-xs md:text-sm font-medium text-[#8B1232]">
-                {maker.role} · {maker.location}
+                {[c.makerRole, c.makerLocation].filter(Boolean).join(' · ')}
               </p>
               <div className="mt-4 space-y-3 text-sm md:text-base leading-relaxed">
-                {maker.bio.map((p) => (
+                {toParagraphs(c.makerBio).map((p) => (
                   <p key={p}>{p}</p>
                 ))}
               </div>
@@ -105,13 +135,15 @@ export const BehindUsPage: React.FC = () => {
           </div>
         </Card>
 
-        <Card title={how.heading} color="#194765">
+        <Card title={c.howHeading} color="#194765">
           <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {how.steps.map((step, i) => (
+            {c.steps.map((step, i) => (
               <li key={step.title} className="flex sm:flex-col items-start gap-3">
                 <span
                   className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-[#E9ECE9]"
-                  style={{ backgroundColor: STEP_COLORS[i % STEP_COLORS.length] }}
+                  style={{
+                    backgroundColor: STEP_COLORS[i % STEP_COLORS.length],
+                  }}
                 >
                   {i + 1}
                 </span>
@@ -124,15 +156,15 @@ export const BehindUsPage: React.FC = () => {
           </ol>
         </Card>
 
-        <Card title={contact.heading} color="#382F29">
+        <Card title={c.contactHeading} color="#382F29">
           <div className="flex flex-col items-center gap-6">
             <div className="flex items-center justify-center gap-3 md:gap-4">
-              {contact.items.map((item) => (
+              {contacts.map((item) => (
                 <a
                   key={item.id}
                   href={item.href}
-                  target={item.id === 'email' ? undefined : '_blank'}
-                  rel={item.id === 'email' ? undefined : 'noopener noreferrer'}
+                  target={item.external ? '_blank' : undefined}
+                  rel={item.external ? 'noopener noreferrer' : undefined}
                   aria-label={item.label}
                   title={item.label}
                   className="btn-pop w-12 h-12 md:w-14 md:h-14 rounded-lg bg-[#3D3D3F] hover:bg-[#101014] text-[#E9ECE9] flex items-center justify-center shadow-[0_4px_0_#9E9E9E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#8B1232]/40"
@@ -143,14 +175,16 @@ export const BehindUsPage: React.FC = () => {
             </div>
 
             <div className="flex flex-col items-center gap-2 text-center">
-              <a
-                href={buildSubmitMailto()}
-                className="btn-pop inline-flex items-center justify-center gap-2 px-6 h-[54px] md:h-[60px] bg-[#E9ECE9] border-2 border-dashed border-[#3D3D3F] rounded-xl shadow-[0_4px_0_#9E9E9E] text-base md:text-lg text-[#3D3D3F] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#8B1232]/40"
-              >
-                <span>{submit.label}</span>
-                <ArrowUpRight size={20} strokeWidth={2} />
-              </a>
-              <p className="text-[11px] md:text-xs max-w-sm leading-snug">{submit.note}</p>
+              {c.contactEmail && c.submitLabel && (
+                <a
+                  href={buildSubmitMailto(c)}
+                  className="btn-pop inline-flex items-center justify-center gap-2 px-6 h-[54px] md:h-[60px] bg-[#E9ECE9] border-2 border-dashed border-[#3D3D3F] rounded-xl shadow-[0_4px_0_#9E9E9E] text-base md:text-lg text-[#3D3D3F] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#8B1232]/40"
+                >
+                  <span>{c.submitLabel}</span>
+                  <ArrowUpRight size={20} strokeWidth={2} />
+                </a>
+              )}
+              {c.submitNote && <p className="text-[11px] md:text-xs max-w-sm leading-snug">{c.submitNote}</p>}
             </div>
           </div>
         </Card>
