@@ -1,23 +1,46 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <!-- Favicon Default (simpan file favicon.png / favicon.ico di folder public/) -->
+    <meta name="theme-color" content="#3D3D3F" />
+
+    <!-- Favicon default (file ada di folder public/; bisa diganti dari admin) -->
     <link id="dynamic-favicon" rel="icon" type="image/png" href="/favicon.png" />
     <link id="dynamic-apple-icon" rel="apple-touch-icon" href="/favicon.png" />
 
-    <!-- Nama Web di Tab Browser & SEO Dasar -->
+    <!-- Nama web di tab browser & SEO dasar (bisa diubah dari admin: General Settings) -->
     <title>VARADAYSE PHOTOBOOTH — Interactive Studio</title>
     <meta name="description" content="Abadikan momen terbaikmu dengan pengalaman photobooth interaktif, frame eksklusif, dan fitur Live Photo dari VARADAYSE." />
     <meta name="keywords" content="varadayse, photobooth, studio foto, live photo, photostrip" />
 
-    <!-- Open Graph (Preview saat link dibagikan di WhatsApp / Instagram / X) -->
+    <!--
+      Verifikasi Google Search Console (metode "HTML tag"): hapus tanda komentar dan isi kodenya.
+      <meta name="google-site-verification" content="KODE_DARI_GOOGLE" />
+    -->
+
+    <!-- Open Graph & Twitter (pratinjau saat tautan dibagikan di WhatsApp / Instagram / X); wajib URL absolut -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="VARADAYSE PHOTOBOOTH" />
+    <meta property="og:url" content="https://www.varadayse.my.id/" />
     <meta property="og:title" content="VARADAYSE PHOTOBOOTH — Interactive Studio" />
     <meta property="og:description" content="Abadikan momen terbaikmu dengan pengalaman photobooth interaktif dan fitur Live Photo dari VARADAYSE." />
-    <meta property="og:image" content="/og-banner.png" />
+    <meta property="og:image" content="https://www.varadayse.my.id/og-banner.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://www.varadayse.my.id/og-banner.png" />
+
+    <!-- Data terstruktur: membantu Google menampilkan nama situs -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "VARADAYSE PHOTOBOOTH",
+        "alternateName": "Varadayse",
+        "url": "https://www.varadayse.my.id/"
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

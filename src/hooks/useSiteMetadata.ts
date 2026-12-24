@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { absoluteUrl } from '../config/site';
 import { supabase } from '../lib/supabase';
 
 export interface SiteMetadata {
@@ -32,8 +33,15 @@ export const applyMetadataToDOM = (meta: SiteMetadata) => {
   }
 
   if (meta.ogImageUrl) {
-    document.querySelector('meta[property="og:image"]')?.setAttribute('content', meta.ogImageUrl);
+    // Pratinjau tautan memerlukan URL absolut
+    document.querySelector('meta[property="og:image"]')?.setAttribute('content', absoluteUrl(meta.ogImageUrl));
   }
+
+  // Simpan judul/deskripsi situs sebagai acuan, lalu beri tahu RouteMeta (judul per halaman)
+  const root = document.documentElement;
+  if (meta.siteTitle) root.dataset.siteTitle = meta.siteTitle;
+  if (meta.metaDescription) root.dataset.siteDescription = meta.metaDescription;
+  window.dispatchEvent(new Event('site-metadata-applied'));
 };
 
 export function useSiteMetadata() {

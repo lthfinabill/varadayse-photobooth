@@ -169,6 +169,23 @@ Apple Photos only merges the pair when **both files are imported together**:
 
 Saving the files one by one ("Save Image" / "Save Video") or with "Save 2 Items" from the Files app usually produces a separate photo and video instead of a Live Photo. The first export downloads about 25 MB of ffmpeg.wasm from a CDN, so an internet connection is required. A fully automatic one-tap save on iPhone would need a native app (it must use the Photos framework to add the photo and its paired video in a single request).
 
+## Search engines (Google Search Console)
+
+The app ships with the basics Google needs: `public/robots.txt`, `public/sitemap.xml`, a favicon (`public/favicon.png`), a social preview image (`public/og-banner.png`, 1200 × 630), absolute Open Graph tags and structured data in `index.html`, and per-route `robots` and `canonical` tags (`src/components/common/RouteMeta.tsx`). Only `/` and `/behind-us` are indexable; the photo session pages, galleries, results, and the admin are `noindex`.
+
+The canonical host is `https://www.varadayse.my.id`. To use another host, change `src/config/site.ts`, `public/robots.txt`, `public/sitemap.xml`, and the absolute URLs in `index.html`.
+
+To add the site to Google Search Console:
+
+1. Open [Search Console](https://search.google.com/search-console) → **Add property**.
+2. Choose how to verify:
+   - **URL prefix** (`https://www.varadayse.my.id/`) with the **HTML tag** method: copy the `<meta name="google-site-verification" content="…">` tag into `index.html` (a commented example is already there), deploy, then press **Verify**. Or use the **HTML file** method: put the downloaded `google….html` file in `public/` and deploy.
+   - **Domain** property: add the DNS `TXT` record Google gives you at your domain's DNS provider.
+3. After verification, open **Sitemaps** and submit `sitemap.xml`.
+4. Use **URL inspection → Request indexing** for `/` and `/behind-us`.
+
+If both `varadayse.my.id` and `www.varadayse.my.id` serve the site, redirect one to the other in the Vercel domain settings so Google sees a single address.
+
 ## Deployment
 
 The project is configured for Vercel (`vercel.json` includes SPA rewrites and security headers). Add the environment variables above in the Vercel project settings and deploy from the `main` branch.

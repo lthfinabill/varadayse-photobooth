@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+# Halaman pribadi / alur sesi tidak perlu diindeks
+Disallow: /admin
+Disallow: /gallery/
+Disallow: /result/
+
+Sitemap: https://www.varadayse.my.id/sitemap.xml

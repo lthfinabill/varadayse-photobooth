@@ -4,6 +4,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { BoothProvider } from './contexts/BoothContext';
 import { useSiteMetadata } from './hooks/useSiteMetadata';
 import { ProtectedAdminRoute } from './components/common/ProtectedAdminRoute';
+import { RouteMeta } from './components/common/RouteMeta';
 import { HomePage } from './pages/HomePage';
 import { BehindUsPage } from './pages/BehindUsPage';
 import { ChoosePhotoCountPage } from './pages/ChoosePhotoCountPage';
@@ -20,6 +21,7 @@ const AppContent: React.FC = () => {
 
   return (
     <BrowserRouter>
+      <RouteMeta />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/choose" element={<ChoosePhotoCountPage />} />
