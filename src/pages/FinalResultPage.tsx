@@ -55,7 +55,8 @@ export const FinalResultPage: React.FC = () => {
     a.href = url;
     a.download = name;
     a.click();
-    URL.revokeObjectURL(url);
+    // Jangan langsung dicabut: sebagian browser (Safari/iOS) belum selesai mengunduh.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
   const handleDownloadAll = () => {
@@ -72,11 +73,16 @@ export const FinalResultPage: React.FC = () => {
   };
 
   const handleShareOrCopy = async () => {
-    if (navigator.share) {
-      await navigator.share({ title: 'VARADAYSE PHOTOBOOTH', url: galleryUrl });
-    } else {
-      await navigator.clipboard.writeText(galleryUrl);
-      alert('Link galeri disalin!');
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'VARADAYSE PHOTOBOOTH', url: galleryUrl });
+      } else {
+        await navigator.clipboard.writeText(galleryUrl);
+        alert('Link galeri disalin!');
+      }
+    } catch (err) {
+      // AbortError = pengguna menutup menu share.
+      if ((err as DOMException).name !== 'AbortError') window.prompt('Salin link galeri:', galleryUrl);
     }
   };
 

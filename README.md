@@ -205,3 +205,12 @@ This is not an open-source project. See [LICENSE.md](LICENSE.md).
 - Behance: [lthfinabill](https://www.behance.net/lthfinabill)
 - LinkedIn: [luthfinabilramadhan](https://www.linkedin.com/in/luthfinabilramadhan/)
 - Instagram: [@lthfinabill](https://www.instagram.com/lthfinabill/)
+
+## Advanced SEO & Google Search Console
+
+1. Run `supabase/migrations/008_advanced_seo.sql` in the Supabase SQL Editor.
+2. Redeploy the upload function: `supabase functions deploy create-session`.
+3. In the admin dashboard, open the SEO settings, then **Advanced SEO & Google Search Console**. Set the website address and paste the verification tag, then save.
+4. In Search Console, add a **URL prefix** property, choose **HTML tag**, press Verify, then submit `sitemap.xml`.
+
+`middleware.ts` serves the saved meta tags to search and social crawlers, and `api/seo-files.js` generates `robots.txt` and `sitemap.xml`.

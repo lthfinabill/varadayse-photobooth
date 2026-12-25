@@ -35,6 +35,8 @@ export const HomePage: React.FC = () => {
           <img
             src="/assets/logos/varadayse-home-black.svg"
             alt="VARADAYSE"
+            width={1076}
+            height={219}
             className="relative z-10 w-full h-auto"
           />
 

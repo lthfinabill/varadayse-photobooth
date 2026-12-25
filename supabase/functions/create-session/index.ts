@@ -6,6 +6,13 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Server yang menentukan tujuan upload; bucket & nama file dari klien tidak dipercaya.
+const EXPORTS: Record<string, { bucket: string; fileName: string; exportType: string; mimeType: string }> = {
+  framed: { bucket: 'session-strips', fileName: 'framed_strip.png', exportType: 'PHOTO_STRIP', mimeType: 'image/png' },
+  gif: { bucket: 'session-gifs', fileName: 'animated.gif', exportType: 'GIF', mimeType: 'image/gif' },
+  liveZip: { bucket: 'session-live-photos', fileName: 'apple_live_photo.zip', exportType: 'LIVE_PHOTO_BUNDLE', mimeType: 'application/zip' },
+};
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
@@ -43,13 +50,9 @@ serve(async (req) => {
 
     const signedUploads: Record<string, { bucket: string; path: string; signedUrl: string; token: string }> = {};
 
-    for (const item of exportsManifest as Array<{
-      key: string;
-      bucket: string;
-      fileName: string;
-      exportType: string;
-      mimeType: string;
-    }>) {
+    const requested = new Set((Array.isArray(exportsManifest) ? exportsManifest : []).map((i) => i?.key));
+    for (const [key, item] of Object.entries(EXPORTS)) {
+      if (!requested.has(key)) continue;
       const storagePath = `${session.id}/${item.fileName}`;
       const { data: uploadData, error: uploadErr } = await supabaseAdmin.storage
         .from(item.bucket)
@@ -57,7 +60,7 @@ serve(async (req) => {
 
       if (uploadErr) throw uploadErr;
 
-      signedUploads[item.key] = {
+      signedUploads[key] = {
         bucket: item.bucket,
         path: storagePath,
         signedUrl: uploadData.signedUrl,
