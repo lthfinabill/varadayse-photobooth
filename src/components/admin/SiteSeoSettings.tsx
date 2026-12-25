@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { SiteMetadata, applyMetadataToDOM } from '../../hooks/useSiteMetadata';
+import { parseVerification } from '../../config/seo';
+import { notifyMetadataUpdated, SiteMetadata } from '../../hooks/useSiteMetadata';
 
 export const SiteSeoSettings: React.FC = () => {
   const [form, setForm] = useState<SiteMetadata>({
@@ -10,6 +11,15 @@ export const SiteSeoSettings: React.FC = () => {
     metaKeywords: '',
     ogImageUrl: '/og-banner.png',
   });
+  const [advanced, setAdvanced] = useState({
+    site_url: '',
+    author: '',
+    google_verification: '',
+    noindex: false,
+    behind_title: '',
+    behind_description: '',
+  });
+  const [hasAdvanced, setHasAdvanced] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
@@ -17,7 +27,7 @@ export const SiteSeoSettings: React.FC = () => {
   useEffect(() => {
     supabase
       .from('app_settings')
-      .select('site_title, favicon_url, meta_description, meta_keywords, og_image_url')
+      .select('*')
       .eq('id', 1)
       .single()
       .then(({ data }) => {
@@ -29,6 +39,17 @@ export const SiteSeoSettings: React.FC = () => {
             metaKeywords: data.meta_keywords,
             ogImageUrl: data.og_image_url,
           });
+          if ('site_url' in data) {
+            setHasAdvanced(true);
+            setAdvanced({
+              site_url: data.site_url,
+              author: data.author,
+              google_verification: data.google_verification,
+              noindex: data.noindex,
+              behind_title: data.behind_title,
+              behind_description: data.behind_description,
+            });
+          }
         }
       });
   }, []);
@@ -62,21 +83,34 @@ export const SiteSeoSettings: React.FC = () => {
     setSaving(true);
     setStatusMsg('');
 
-    const { error } = await supabase
-      .from('app_settings')
-      .update({
-        site_title: form.siteTitle,
-        favicon_url: form.faviconUrl,
-        meta_description: form.metaDescription,
-        meta_keywords: form.metaKeywords,
-        og_image_url: form.ogImageUrl,
-      })
-      .eq('id', 1);
+    const siteUrl = advanced.site_url.trim().replace(/\/+$/, '');
+    if (siteUrl && !/^https:\/\/[^\s/]+$/.test(siteUrl)) {
+      setStatusMsg('Website address must look like https://yourdomain.com');
+      setSaving(false);
+      return;
+    }
+    const extra = {
+      ...advanced,
+      site_url: siteUrl,
+      google_verification: parseVerification(advanced.google_verification),
+    };
+    const row = {
+      site_title: form.siteTitle,
+      favicon_url: form.faviconUrl,
+      meta_description: form.metaDescription,
+      meta_keywords: form.metaKeywords,
+      og_image_url: form.ogImageUrl,
+      ...(hasAdvanced ? extra : {}),
+    };
 
-    if (error) {
-      setStatusMsg(`Failed to save: ${error.message}`);
+    // .select() supaya ketahuan kalau RLS menolak diam-diam (0 baris berubah).
+    const { data, error } = await supabase.from('app_settings').update(row).eq('id', 1).select('id');
+
+    if (error || !data?.length) {
+      setStatusMsg(`Failed to save: ${error?.message ?? 'your role is not allowed to change these settings.'}`);
     } else {
-      applyMetadataToDOM(form);
+      if (hasAdvanced) setAdvanced(extra);
+      notifyMetadataUpdated(row);
       setStatusMsg('Site, favicon, and SEO settings updated!');
     }
     setSaving(false);
@@ -169,6 +203,79 @@ export const SiteSeoSettings: React.FC = () => {
           </label>
         </div>
       </div>
+
+      <details className="border border-[#3D3D3F] p-3">
+        <summary className="font-bold uppercase cursor-pointer">Advanced SEO & Google Search Console</summary>
+        {hasAdvanced ? (
+        <div className="space-y-3 mt-3">
+          <label className="block">
+            <span className="block font-bold mb-1">Website address</span>
+            <input
+              type="text"
+              value={advanced.site_url}
+              onChange={(e) => setAdvanced({ ...advanced, site_url: e.target.value })}
+              placeholder="https://yourdomain.com"
+              className="w-full bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
+            />
+            <p className="mt-1 text-[11px] text-[#3D3D3F]">Used for the canonical link, sitemap.xml and robots.txt. No trailing slash.</p>
+          </label>
+          <label className="block">
+            <span className="block font-bold mb-1">Google Search Console verification</span>
+            <input
+              type="text"
+              value={advanced.google_verification}
+              onChange={(e) => setAdvanced({ ...advanced, google_verification: e.target.value })}
+              placeholder="Paste the meta tag or its content value"
+              className="w-full bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
+            />
+            <p className="mt-1 text-[11px] text-[#3D3D3F]">Search Console › URL prefix › HTML tag. Save here first, then press Verify.</p>
+          </label>
+          <label className="block">
+            <span className="block font-bold mb-1">Author</span>
+            <input
+              type="text"
+              value={advanced.author}
+              onChange={(e) => setAdvanced({ ...advanced, author: e.target.value })}
+              placeholder="Your name"
+              className="w-full bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
+            />
+          </label>
+          <label className="block">
+            <span className="block font-bold mb-1">Behind Us: title on Google</span>
+            <input
+              type="text" maxLength={60}
+              value={advanced.behind_title}
+              onChange={(e) => setAdvanced({ ...advanced, behind_title: e.target.value })}
+              placeholder="Behind Us | VARADAYSE"
+              className="w-full bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
+            />
+          </label>
+          <label className="block">
+            <span className="block font-bold mb-1">Behind Us: description on Google</span>
+            <textarea
+              rows={3} maxLength={160}
+              value={advanced.behind_description}
+              onChange={(e) => setAdvanced({ ...advanced, behind_description: e.target.value })}
+              placeholder="Short description"
+              className="w-full bg-[#E9ECE9] border border-[#3D3D3F] p-2 text-xs text-[#101014]"
+            />
+          </label>
+          <label className="flex items-center gap-2 font-bold">
+            <input
+              type="checkbox"
+              checked={advanced.noindex}
+              onChange={(e) => setAdvanced({ ...advanced, noindex: e.target.checked })}
+            />
+            Hide the whole site from Google (noindex)
+          </label>
+          <p className="text-[11px] text-[#3D3D3F] break-all">
+            Sitemap to submit: {(advanced.site_url || window.location.origin).replace(/\/+$/, '')}/sitemap.xml
+          </p>
+        </div>
+        ) : (
+          <p className="mt-2">Run supabase/migrations/008_advanced_seo.sql in Supabase, then reload this page.</p>
+        )}
+      </details>
 
       {statusMsg && <p className="text-xs font-semibold text-[#4D674F]">{statusMsg}</p>}
 

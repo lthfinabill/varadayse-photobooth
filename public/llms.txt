@@ -1,0 +1,8 @@
+# VARADAYSE PHOTOBOOTH
+
+> A browser-based photo booth for phones, tablets and laptops. No app install: pick 1, 3, 4 or 6 photos, decorate the strip, and download it or share it through a private gallery.
+
+## Pages
+
+- [Home](/): start a photo session
+- [Behind Us](/behind-us): the story and maker behind Varadayse

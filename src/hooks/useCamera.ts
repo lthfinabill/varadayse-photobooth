@@ -29,7 +29,10 @@ export function useCamera() {
     devices: [],
   });
 
+  const requestRef = useRef(0);
+
   const stopCamera = useCallback(() => {
+    requestRef.current += 1; // batalkan permintaan kamera yang masih berjalan
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -40,6 +43,7 @@ export function useCamera() {
   const startCamera = useCallback(async () => {
     stopCamera();
     setError(null);
+    const request = requestRef.current;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setError('Browser tidak mendukung akses kamera atau halaman tidak diakses melalui HTTPS.');
@@ -72,6 +76,12 @@ export function useCamera() {
         });
       }
 
+      // Halaman sudah ditutup / kamera sudah diganti saat menunggu izin: matikan stream ini.
+      if (request !== requestRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
       streamRef.current = stream;
 
       if (videoRef.current) {
@@ -98,6 +108,7 @@ export function useCamera() {
 
       setIsReady(true);
     } catch (err) {
+      if (request !== requestRef.current) return;
       const domErr = err as DOMException;
       if (domErr.name === 'NotAllowedError') {
         setError('Izin kamera ditolak. Aktifkan izin kamera pada pengaturan browser Anda.');
