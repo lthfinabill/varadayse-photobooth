@@ -92,7 +92,7 @@ export const BehindUsPage: React.FC = () => {
         </header>
 
         <Card title={c.storyHeading} color="#8B1232">
-          <div className="space-y-3 text-sm md:text-base leading-relaxed max-w-2xl">
+          <div className="space-y-3 text-sm md:text-base leading-relaxed text-justify">
             {toParagraphs(c.story).map((p) => (
               <p key={p}>{p}</p>
             ))}
