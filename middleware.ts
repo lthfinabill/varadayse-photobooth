@@ -1,6 +1,6 @@
 /* Crawler (Google, WhatsApp, dll.) menerima HTML yang meta tag-nya sudah diisi dari panel admin.
    Pengunjung biasa tetap dilayani file statis, jadi kecepatan tidak terpengaruh. */
-import { buildSeo } from './src/config/seo';
+import { buildSeo } from './src/config/seo.js';
 
 export const config = { matcher: ['/', '/behind-us'] };
 
