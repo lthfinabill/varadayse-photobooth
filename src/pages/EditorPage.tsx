@@ -188,7 +188,7 @@ export const EditorPage: React.FC = () => {
     }
   };
 
-  const handleSaveFramedAndFinalize = async () => {
+  const handleSaveFramedAndFinalize = async (download = true) => {
     setIsExporting(true);
     try {
       const composite = await renderHighResComposite({
@@ -199,11 +199,12 @@ export const EditorPage: React.FC = () => {
         stickers: placedStickers,
       });
 
-      triggerBrowserDownload(composite.blob, `VARADAYSE_FRAMED_${Date.now()}.png`);
+      if (download) triggerBrowserDownload(composite.blob, `VARADAYSE_FRAMED_${Date.now()}.png`);
 
-      const gifBlob = await generateSessionGif(snaps, selectedFilter.css_filter);
-      const liveZipBlob = await buildAppleLivePhotoBundle(snaps, { onProgress: reportLiveProgress });
-      setLiveProgress(null);
+      // GIF / Live Photo boleh gagal (tergantung browser); galeri & QR tetap dibuat.
+      const optional = (p: Promise<Blob>) => p.catch((e) => (console.error(e), undefined));
+      const gifBlob = await optional(generateSessionGif(snaps, selectedFilter.css_filter));
+      const liveZipBlob = await optional(buildAppleLivePhotoBundle(snaps, { onProgress: reportLiveProgress }));
 
       const persisted = await persistSessionAndUpload({
         snaps,
@@ -237,12 +238,18 @@ export const EditorPage: React.FC = () => {
         liveZipBlob,
       });
       navigate(`/result/${persisted.sessionId}`);
+    } catch (err) {
+      console.error(err);
+      alert(`Galeri gagal disimpan: ${(err as Error).message}`);
     } finally {
+      setLiveProgress(null);
       setIsExporting(false);
     }
   };
 
   const handleShare = async () => {
+    // Belum ada galeri: simpan dulu, supaya yang dibagikan bukan alamat beranda.
+    if (!savedSessionResult?.galleryUrl) return handleSaveFramedAndFinalize(false);
     if (navigator.share) {
       await navigator.share({
         title: 'VARADAYSE PHOTOBOOTH',
@@ -476,7 +483,7 @@ export const EditorPage: React.FC = () => {
             </button>
 
             <button
-              onClick={handleSaveFramedAndFinalize}
+              onClick={() => handleSaveFramedAndFinalize()}
               disabled={isExporting}
               className="btn-pop w-full bg-[#382F29] hover:bg-[#2b241f] p-2.5 flex items-center justify-between"
             >
@@ -645,7 +652,17 @@ export const EditorPage: React.FC = () => {
 
           <div className="bg-[#4D674F] p-4 flex items-stretch justify-between gap-4 shadow-vara-card">
             <div className="w-32 h-32 bg-[#E9ECE9] p-2 flex flex-col items-center justify-center shrink-0">
-              <QRCodeSVG value={sessionShareUrl} size={108} bgColor="#E9ECE9" fgColor="#101014" />
+              {savedSessionResult?.galleryUrl ? (
+                <QRCodeSVG value={sessionShareUrl} size={108} bgColor="#E9ECE9" fgColor="#101014" />
+              ) : (
+                <button
+                  onClick={() => handleSaveFramedAndFinalize(false)}
+                  disabled={isExporting}
+                  className="btn-pop w-full h-full bg-[#382F29] text-[#E9ECE9] text-xs font-semibold"
+                >
+                  {isExporting ? 'Saving…' : 'Get QR Code'}
+                </button>
+              )}
             </div>
 
             <div className="flex-1 flex flex-col justify-between items-end">
