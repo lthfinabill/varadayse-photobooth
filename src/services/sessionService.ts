@@ -23,8 +23,8 @@ export async function persistSessionAndUpload(params: {
   filterSlug: string;
   livePhotoEnabled: boolean;
   framedBlob: Blob;
-  gifBlob: Blob;
-  liveZipBlob: Blob;
+  gifBlob?: Blob;
+  liveZipBlob?: Blob;
 }): Promise<PersistedSessionResult> {
   const baseUrl = (import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin).replace(/\/+$/, '');
 
@@ -72,7 +72,9 @@ export async function persistSessionAndUpload(params: {
       frameId: validFrameUuid,
       filterSlug: params.filterSlug,
       livePhotoEnabled: params.livePhotoEnabled,
-      exportsManifest,
+      exportsManifest: exportsManifest.filter(
+        (item) => (item.key !== 'gif' || params.gifBlob) && (item.key !== 'liveZip' || params.liveZipBlob)
+      ),
     },
   });
 
@@ -100,10 +102,10 @@ export async function persistSessionAndUpload(params: {
 
   const uploadWithToken = async (
     target: SignedUploadTarget | undefined,
-    fileBlob: Blob,
+    fileBlob: Blob | undefined,
     contentType: string
   ) => {
-    if (!target?.bucket || !target?.path || !target?.token) return;
+    if (!fileBlob || !target?.bucket || !target?.path || !target?.token) return;
     const { error: uploadError } = await supabase.storage
       .from(target.bucket)
       .uploadToSignedUrl(target.path, target.token, fileBlob, { contentType });

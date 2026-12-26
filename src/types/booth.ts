@@ -113,6 +113,6 @@ export interface SavedSessionResult {
   expiresAt: string;
   framedDataUrl: string;
   framedBlob: Blob;
-  gifBlob: Blob;
-  liveZipBlob: Blob;
+  gifBlob?: Blob;
+  liveZipBlob?: Blob;
 }
