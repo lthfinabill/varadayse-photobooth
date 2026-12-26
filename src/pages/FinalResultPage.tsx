@@ -48,18 +48,16 @@ export const FinalResultPage: React.FC = () => {
 
   const hasGalleryLink = Boolean(sessionResult?.galleryUrl || galleryToken);
 
-  // URL sementara untuk pratinjau GIF & Live Photo.
-  const [preview, setPreview] = React.useState<{ gif?: string; live?: string }>({});
+  // URL sementara untuk pratinjau Live Photo.
+  const [livePreview, setLivePreview] = React.useState<string>();
   const liveClip = snaps.find((s) => s.liveVideoBlob?.size)?.liveVideoBlob;
-  const gifBlob = sessionResult?.gifBlob;
   React.useEffect(() => {
-    const next = {
-      gif: gifBlob ? URL.createObjectURL(gifBlob) : undefined,
-      live: liveClip ? URL.createObjectURL(liveClip) : undefined,
+    const url = liveClip ? URL.createObjectURL(liveClip) : undefined;
+    setLivePreview(url);
+    return () => {
+      if (url) URL.revokeObjectURL(url);
     };
-    setPreview(next);
-    return () => Object.values(next).forEach((u) => u && URL.revokeObjectURL(u));
-  }, [gifBlob, liveClip]);
+  }, [liveClip]);
   const previewClass = 'w-full h-full min-h-0 object-contain';
 
   const downloadBlob = (blob: Blob | undefined, name: string) => {
@@ -226,14 +224,29 @@ export const FinalResultPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-7 flex gap-3 overflow-x-auto pb-1">
+            {/* Satu kartu per jepretan */}
+            {snaps.map((snap, idx) => {
+              const label = snaps.length > 1 ? `Still Photo ${idx + 1}` : 'Still Photo';
+              return (
+                <button
+                  key={snap.slotIndex}
+                  onClick={() => downloadBlob(snap.stillBlob, `VARADAYSE_STILL_${idx + 1}.jpg`)}
+                  className="btn-pop min-w-[185px] w-[185px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-2 text-[#101014] font-semibold text-lg shrink-0"
+                >
+                  <img src={snap.stillDataUrl} alt={`${label} preview`} className={previewClass} />
+                  <span className="text-xs mt-1.5">{label}</span>
+                </button>
+              );
+            })}
+
             <button
               onClick={() =>
                 downloadBlob(sessionResult?.liveZipBlob, 'VARADAYSE_APPLE_LIVE_PHOTO.zip')
               }
               className="btn-pop min-w-[185px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-2 text-[#101014] font-semibold text-lg shrink-0"
             >
-              {preview.live ? (
-                <video src={preview.live} autoPlay loop muted playsInline className={previewClass} style={snaps[0]?.liveMirrored ? { transform: 'scaleX(-1)' } : undefined} />
+              {livePreview ? (
+                <video src={livePreview} autoPlay loop muted playsInline className={previewClass} style={snaps[0]?.liveMirrored ? { transform: 'scaleX(-1)' } : undefined} />
               ) : (
                 <img src={snaps[0]?.stillDataUrl} alt="Live Photo preview" className={previewClass} />
               )}
@@ -248,18 +261,6 @@ export const FinalResultPage: React.FC = () => {
             >
               <img src={sessionResult?.framedDataUrl} alt="Framed photo preview" className={previewClass} />
               <span className="text-xs mt-1.5">Photo Frame</span>
-            </button>
-
-            <button
-              onClick={() => downloadBlob(sessionResult?.gifBlob, 'VARADAYSE_ANIMATED.gif')}
-              className="btn-pop min-w-[165px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-2 text-[#101014] font-semibold text-lg shrink-0"
-            >
-              {preview.gif ? (
-                <img src={preview.gif} alt="GIF preview" className={previewClass} />
-              ) : (
-                <span className="text-[11px] font-normal">GIF not available</span>
-              )}
-              <span className="text-xs mt-1.5">Save GIF</span>
             </button>
 
             <button
