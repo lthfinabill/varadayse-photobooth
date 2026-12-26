@@ -48,6 +48,20 @@ export const FinalResultPage: React.FC = () => {
 
   const hasGalleryLink = Boolean(sessionResult?.galleryUrl || galleryToken);
 
+  // URL sementara untuk pratinjau GIF & Live Photo.
+  const [preview, setPreview] = React.useState<{ gif?: string; live?: string }>({});
+  const liveClip = snaps.find((s) => s.liveVideoBlob?.size)?.liveVideoBlob;
+  const gifBlob = sessionResult?.gifBlob;
+  React.useEffect(() => {
+    const next = {
+      gif: gifBlob ? URL.createObjectURL(gifBlob) : undefined,
+      live: liveClip ? URL.createObjectURL(liveClip) : undefined,
+    };
+    setPreview(next);
+    return () => Object.values(next).forEach((u) => u && URL.revokeObjectURL(u));
+  }, [gifBlob, liveClip]);
+  const previewClass = 'w-full h-full min-h-0 object-contain';
+
   const downloadBlob = (blob: Blob | undefined, name: string) => {
     if (!blob) return;
     const url = URL.createObjectURL(blob);
@@ -216,28 +230,36 @@ export const FinalResultPage: React.FC = () => {
               onClick={() =>
                 downloadBlob(sessionResult?.liveZipBlob, 'VARADAYSE_APPLE_LIVE_PHOTO.zip')
               }
-              className="btn-pop min-w-[185px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-4 text-[#101014] font-semibold text-lg shrink-0"
+              className="btn-pop min-w-[185px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-2 text-[#101014] font-semibold text-lg shrink-0"
             >
-              <span>Live Photo</span>
-              <span className="text-[11px] font-normal text-[#3D3D3F] mt-1">JPG + MOV Bundle</span>
+              {preview.live ? (
+                <video src={preview.live} autoPlay loop muted playsInline className={previewClass} style={snaps[0]?.liveMirrored ? { transform: 'scaleX(-1)' } : undefined} />
+              ) : (
+                <img src={snaps[0]?.stillDataUrl} alt="Live Photo preview" className={previewClass} />
+              )}
+              <span className="text-xs mt-1.5">Live Photo</span>
             </button>
 
             <button
               onClick={() =>
                 downloadBlob(sessionResult?.framedBlob, 'VARADAYSE_PHOTO_STRIP.png')
               }
-              className="btn-pop min-w-[185px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-4 text-[#101014] font-semibold text-lg shrink-0"
+              className="btn-pop min-w-[185px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-2 text-[#101014] font-semibold text-lg shrink-0"
             >
-              <span>Photo Frame</span>
-              <span className="text-[11px] font-normal text-[#3D3D3F] mt-1">4R Photo Strip</span>
+              <img src={sessionResult?.framedDataUrl} alt="Framed photo preview" className={previewClass} />
+              <span className="text-xs mt-1.5">Photo Frame</span>
             </button>
 
             <button
               onClick={() => downloadBlob(sessionResult?.gifBlob, 'VARADAYSE_ANIMATED.gif')}
-              className="btn-pop min-w-[165px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-4 text-[#101014] font-semibold text-lg shrink-0"
+              className="btn-pop min-w-[165px] h-[165px] bg-[#D9D9D9] hover:bg-[#E9ECE9] flex flex-col items-center justify-center p-2 text-[#101014] font-semibold text-lg shrink-0"
             >
-              <span>Save GIF</span>
-              <span className="text-[11px] font-normal text-[#3D3D3F] mt-1">Animated Loop</span>
+              {preview.gif ? (
+                <img src={preview.gif} alt="GIF preview" className={previewClass} />
+              ) : (
+                <span className="text-[11px] font-normal">GIF not available</span>
+              )}
+              <span className="text-xs mt-1.5">Save GIF</span>
             </button>
 
             <button
