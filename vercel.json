@@ -9,7 +9,7 @@
       "destination": "/api/seo-files?file=sitemap"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!\\.well-known/).*)",
       "destination": "/index.html"
     }
   ],
