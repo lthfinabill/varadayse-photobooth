@@ -33,6 +33,8 @@ export default async function middleware(request: Request) {
     const seo = buildSeo(row, pathname, origin);
     let html = (await page.text()).replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${esc(seo.title)}</title>`);
     html = html.replace(/\s*<meta\s+(?:name|property)="(?:description|keywords|og:[^"]*)"[^>]*>/gi, '');
+    const favicon = typeof row.favicon_url === 'string' ? row.favicon_url.trim() : '';
+    if (favicon) html = html.replace(/(<link id="dynamic-(?:favicon|apple-icon)"[^>]*href=")[^"]*"/g, (_, start) => `${start}${esc(favicon)}"`);
     const tags = [
       ...seo.meta.map(([a, k, v]) => `<meta ${a}="${k}" content="${esc(v)}">`),
       `<link rel="canonical" href="${esc(seo.url)}">`,
