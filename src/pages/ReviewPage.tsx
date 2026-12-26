@@ -79,20 +79,18 @@ export const ReviewPage: React.FC = () => {
         <div className="w-[5%] sm:w-[12%] lg:w-[18%] bg-[#194765]" />
       </div>
 
-      <main className="flex-1 relative z-10 max-w-5xl w-full mx-auto px-6 md:px-8 py-6 flex flex-col justify-center">
-        <div className="text-center mb-6">
-          <h1 className="text-3xl md:text-5xl font-semibold text-[#101014] tracking-tight inline-flex items-center gap-2">
-            Review Your Snaps! <span aria-hidden="true">📸</span>
-          </h1>
-          <p className="text-[11px] md:text-xs text-[#101014] max-w-2xl mx-auto mt-1.5 leading-relaxed">
-            Take a look at {totalPhotos === 1 ? 'your shot' : `all ${totalPhotos} shots`} before heading to the
-            Glam Studio!
-            <br className="hidden sm:inline" /> Not feeling a pose? No worries! Just hit the{' '}
-            <strong className="font-bold">Retake</strong> button on any photo you want to redo.
-          </p>
-        </div>
+      <main className="flex-1 relative z-10 max-w-5xl w-full mx-auto px-6 md:px-8 py-4 md:py-10 flex flex-col">
+        <h1 className="page-title">
+          Review Your Snaps! <span aria-hidden="true">📸</span>
+        </h1>
+        <p className="page-desc">
+          Take a look at {totalPhotos === 1 ? 'your shot' : `all ${totalPhotos} shots`} before heading to the
+          Glam Studio! Not feeling a pose? No worries! Just hit the{' '}
+          <strong className="font-bold">Retake</strong> button on any photo you want to redo.
+        </p>
 
-        <div className="flex flex-col lg:flex-row items-stretch justify-center gap-6 lg:gap-8">
+        <div className="flex-1 flex items-center justify-center py-6">
+        <div className="w-full flex flex-col lg:flex-row items-stretch justify-center gap-6 lg:gap-8">
           <div
             className={`grid gap-4 sm:gap-6 flex-1 mx-auto lg:mx-0 w-full ${
               {
@@ -149,6 +147,7 @@ export const ReviewPage: React.FC = () => {
               </span>
             </button>
           </div>
+        </div>
         </div>
       </main>
 

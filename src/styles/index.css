@@ -54,6 +54,25 @@
 }
 
 @layer components {
+  /* Skala tipografi halaman selain Home. Panduan: docs/typography.md */
+  .page-title {
+    @apply text-[1.6rem] leading-tight sm:text-4xl md:text-6xl font-semibold text-center tracking-tight text-[#101014];
+  }
+  @media (max-height: 600px) and (max-width: 639px) {
+    .page-title {
+      font-size: 1.4rem;
+    }
+  }
+  .page-desc {
+    @apply mt-2 md:mt-3 mx-auto max-w-[440px] text-center text-[11px] md:text-xs leading-snug;
+  }
+  .section-title {
+    @apply text-sm md:text-base font-semibold tracking-tight;
+  }
+  .body-text {
+    @apply text-xs md:text-sm leading-snug;
+  }
+
   /* Logo + label PHOTOBOOTH di Home: ukuran huruf dan jarak mengikuti lebar logo (container query),
      dengan cadangan ukuran tetap untuk browser lama. */
   .home-hero {

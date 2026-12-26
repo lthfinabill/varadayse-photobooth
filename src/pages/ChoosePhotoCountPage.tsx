@@ -39,10 +39,10 @@ export const ChoosePhotoCountPage: React.FC = () => {
       </div>
 
       <main className="flex-1 relative z-10 w-full max-w-[980px] mx-auto px-6 py-4 md:py-10 flex flex-col items-center">
-        <h1 className="text-[1.6rem] [@media(max-height:600px)]:text-[1.4rem] leading-tight sm:text-4xl md:text-6xl font-semibold text-center tracking-tight">
+        <h1 className="page-title">
           Choose your Option! <span aria-hidden="true">✨</span>
         </h1>
-        <p className="mt-2 md:mt-3 max-w-[440px] text-center text-[11px] md:text-xs leading-snug">
+        <p className="page-desc">
           Choose your photo set <strong>and get ready to strike a pose!</strong>{" "}
           Go for a single shot for a quick snap session or up to 6 shots for extra
           moments to keep.

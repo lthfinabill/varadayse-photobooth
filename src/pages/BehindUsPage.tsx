@@ -15,7 +15,7 @@ const Card: React.FC<{
 }> = ({ title, color, children }) => (
   <section className="bg-[#D9D9D9] shadow-vara-card">
     <h2
-      className="px-4 md:px-6 py-2.5 text-sm md:text-base font-semibold tracking-tight text-[#E9ECE9]"
+      className="px-4 md:px-6 py-2.5 section-title text-[#E9ECE9]"
       style={{ backgroundColor: color }}
     >
       {title}
@@ -87,8 +87,8 @@ export const BehindUsPage: React.FC = () => {
 
       <main className="flex-1 relative z-10 w-full max-w-4xl mx-auto px-5 md:px-8 py-8 md:py-12 space-y-7 md:space-y-9">
         <header className="text-center">
-          <h1 className="text-[1.9rem] sm:text-5xl md:text-6xl font-semibold tracking-tight">Behind Us</h1>
-          <p className="mt-2 text-xs md:text-sm max-w-md mx-auto">{c.intro}</p>
+          <h1 className="page-title">Behind Us</h1>
+          <p className="page-desc">{c.intro}</p>
         </header>
 
         <Card title={c.storyHeading} color="#8B1232">
@@ -148,8 +148,8 @@ export const BehindUsPage: React.FC = () => {
                   {i + 1}
                 </span>
                 <div>
-                  <h3 className="text-base font-semibold tracking-tight">{step.title}</h3>
-                  <p className="mt-1 text-xs md:text-sm leading-snug">{step.text}</p>
+                  <h3 className="section-title">{step.title}</h3>
+                  <p className="mt-1 body-text">{step.text}</p>
                 </div>
               </li>
             ))}

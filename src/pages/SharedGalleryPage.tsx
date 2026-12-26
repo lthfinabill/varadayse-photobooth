@@ -61,7 +61,7 @@ export const SharedGalleryPage: React.FC = () => {
       <main className="flex-1 max-w-3xl w-full mx-auto px-6 py-8">
         <div className="bg-[#D9D9D9] p-6 border-2 border-[#3D3D3F] shadow-vara-card">
           <div className="bg-[#8B1232] text-[#E9ECE9] px-4 py-3 mb-4 flex items-center justify-between gap-2">
-            <h1 className="font-bold text-lg">VARADAYSE SESSION GALLERY</h1>
+            <h1 className="section-title">VARADAYSE SESSION GALLERY</h1>
             {sessionInfo?.session_code && (
               <span className="text-xs font-mono">{sessionInfo.session_code}</span>
             )}
