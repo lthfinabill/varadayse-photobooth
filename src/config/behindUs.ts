@@ -136,8 +136,11 @@ export function toParagraphs(text: string): string[] {
     .filter(Boolean);
 }
 
+/** Salinan setiap kiriman desain frame. */
+const SUBMIT_CC = 'varadayse@gmail.com';
+
 export function buildSubmitMailto(content: Pick<BehindUsContent, 'contactEmail' | 'submitSubject' | 'submitBody'>): string {
-  return `mailto:${content.contactEmail}?subject=${encodeURIComponent(content.submitSubject)}&body=${encodeURIComponent(content.submitBody)}`;
+  return `mailto:${content.contactEmail}?cc=${SUBMIT_CC}&subject=${encodeURIComponent(content.submitSubject)}&body=${encodeURIComponent(content.submitBody)}`;
 }
 
 export function initialsOf(name: string): string {
