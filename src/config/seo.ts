@@ -32,7 +32,10 @@ export function buildSeo(row: SettingsRow, path: string, origin: string) {
     ['name', 'twitter:image', image],
   ];
 
-  const jsonLd = {
+  const jsonLd = [
+    // Nama situs yang ditampilkan Google di atas hasil pencarian.
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: siteTitle, url: site + '/' },
+    {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name: siteTitle,
@@ -41,7 +44,8 @@ export function buildSeo(row: SettingsRow, path: string, origin: string) {
     applicationCategory: 'MultimediaApplication',
     operatingSystem: 'Any',
     ...(author ? { author: { '@type': 'Person', name: author } } : {}),
-  };
+    },
+  ];
 
   return { title, url, meta: meta.filter(([, , v]) => v), jsonLd };
 }
