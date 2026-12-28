@@ -29,23 +29,28 @@ export function usePeaceGesture({
     let cancelled = false;
     async function init() {
       try {
+        // Versi WASM harus sama dengan versi paket @mediapipe/tasks-vision.
         const vision = await FilesetResolver.forVisionTasks(
-          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm'
         );
-        const landmarker = await HandLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath:
-              'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-            delegate: 'GPU',
-          },
-          runningMode: 'VIDEO',
-          numHands: 1,
-        });
+        const create = (delegate: 'GPU' | 'CPU') =>
+          HandLandmarker.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath:
+                'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+              delegate,
+            },
+            runningMode: 'VIDEO',
+            numHands: 2,
+          });
+        // Sebagian HP/laptop tidak mendukung GPU: pakai CPU sebagai cadangan.
+        const landmarker = await create('GPU').catch(() => create('CPU'));
         if (!cancelled) {
           landmarkerRef.current = landmarker;
           setModelReady(true);
         }
-      } catch {
+      } catch (err) {
+        console.error('Peace Sign model gagal dimuat', err);
         setModelReady(false);
       }
     }
@@ -60,23 +65,31 @@ export function usePeaceGesture({
     if (!enabled || !modelReady) return;
 
     let rafId: number;
-    const isPeacePose = (lm: NormalizedLandmark[]): boolean => {
-      const indexExtended = lm[8].y < lm[6].y - 0.025;
-      const middleExtended = lm[12].y < lm[10].y - 0.025;
-      const ringFolded = lm[16].y > lm[14].y;
-      const pinkyFolded = lm[20].y > lm[18].y;
-      const fingerSpread = Math.abs(lm[8].x - lm[12].x) > 0.03;
-      return indexExtended && middleExtended && ringFolded && pinkyFolded && fingerSpread;
+    // Diukur dari jarak ke pergelangan, jadi tangan miring atau menyamping tetap terbaca.
+    const isPeacePose = (lm: NormalizedLandmark[], w: number, h: number): boolean => {
+      const dist = (a: number, b: number) => Math.hypot((lm[a].x - lm[b].x) * w, (lm[a].y - lm[b].y) * h);
+      const reach = (tip: number, pip: number) => dist(tip, 0) / dist(pip, 0);
+      const palm = dist(0, 9);
+      return (
+        reach(8, 6) > 1.15 &&
+        reach(12, 10) > 1.15 &&
+        reach(16, 14) < 1.1 &&
+        reach(20, 18) < 1.1 &&
+        dist(8, 12) > palm * 0.25
+      );
     };
 
+    let lastSeen = 0;
     const detectLoop = () => {
       const video = videoRef.current;
       const landmarker = landmarkerRef.current;
 
       if (video && landmarker && video.readyState >= 2) {
         const result = landmarker.detectForVideo(video, performance.now());
-        const hand = result.landmarks?.[0];
-        const detected = hand ? isPeacePose(hand) : false;
+        const seen = !!result.landmarks?.some((hand) => isPeacePose(hand, video.videoWidth, video.videoHeight));
+        if (seen) lastSeen = performance.now();
+        // Toleransi 200ms supaya satu frame yang meleset tidak mengulang hitungan.
+        const detected = performance.now() - lastSeen < 200 && lastSeen > 0;
 
         setIsPeaceDetected(detected);
 

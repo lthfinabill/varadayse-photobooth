@@ -277,8 +277,17 @@ const CaptureSession: React.FC = () => {
                 </div>
 
                 {isPeaceDetected && (
-                  <div className="absolute top-3 left-3 bg-[#4D674F] text-[#E9ECE9] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 shadow">
-                    <span>✌️ Peace Sign Terdeteksi ({holdProgress}%)</span>
+                  <div className="animate-vara-pop absolute top-3 left-3 z-20 w-52 bg-[#D9D9D9] border-2 border-[#3D3D3F] rounded-xl shadow-[3px_3px_0_rgba(16,16,20,0.28)] overflow-hidden text-[#101014]">
+                    <div className="flex items-center gap-2 bg-[#8B1232] text-[#E9ECE9] px-3 py-1.5 text-xs font-semibold">
+                      <PeaceSignIcon className="w-4 h-4 shrink-0" />
+                      <span>Peace Sign Terdeteksi</span>
+                    </div>
+                    <div className="flex items-center gap-2 px-3 py-2">
+                      <div className="flex-1 h-2 rounded-full bg-[#E9ECE9] overflow-hidden">
+                        <div className="h-full bg-[#4D674F]" style={{ width: `${holdProgress}%` }} />
+                      </div>
+                      <span className="w-9 text-right text-xs font-bold tabular-nums">{holdProgress}%</span>
+                    </div>
                   </div>
                 )}
 
