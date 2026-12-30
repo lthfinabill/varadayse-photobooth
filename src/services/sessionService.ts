@@ -72,9 +72,12 @@ export async function persistSessionAndUpload(params: {
       frameId: validFrameUuid,
       filterSlug: params.filterSlug,
       livePhotoEnabled: params.livePhotoEnabled,
-      exportsManifest: exportsManifest.filter(
-        (item) => (item.key !== 'gif' || params.gifBlob) && (item.key !== 'liveZip' || params.liveZipBlob)
-      ),
+      exportsManifest: [
+        ...exportsManifest.filter(
+          (item) => (item.key !== 'gif' || params.gifBlob) && (item.key !== 'liveZip' || params.liveZipBlob)
+        ),
+        ...params.snaps.map((_, i) => ({ key: `still${i + 1}` })),
+      ],
     },
   });
 
@@ -120,6 +123,16 @@ export async function persistSessionAndUpload(params: {
     uploadWithToken(signedUploads?.gif, params.gifBlob, 'image/gif'),
     uploadWithToken(signedUploads?.liveZip, params.liveZipBlob, 'application/zip'),
   ]);
+
+  // Foto satuan bersifat tambahan: kalau gagal, galeri & QR tetap jadi.
+  await Promise.allSettled(
+    params.snaps.map(async (snap, i) => {
+      const target = (signedUploads as Record<string, SignedUploadTarget | undefined> | undefined)?.[`still${i + 1}`];
+      if (!target) return;
+      const blob = await (await fetch(snap.stillDataUrl)).blob();
+      await uploadWithToken(target, blob, blob.type);
+    })
+  );
 
   return {
     sessionId: session.id,

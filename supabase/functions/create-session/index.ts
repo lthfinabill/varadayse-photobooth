@@ -24,6 +24,18 @@ serve(async (req) => {
 
     const { frameId, filterSlug, livePhotoEnabled, exportsManifest } = await req.json();
 
+    // Rem anti-spam: maksimal 60 sesi baru per 10 menit untuk seluruh situs.
+    const { count } = await supabaseAdmin
+      .from('sessions')
+      .select('id', { count: 'exact', head: true })
+      .gt('created_at', new Date(Date.now() - 10 * 60 * 1000).toISOString());
+    if ((count ?? 0) >= 60) {
+      return new Response(JSON.stringify({ error: 'Terlalu banyak sesi. Coba lagi beberapa menit.' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 429,
+      });
+    }
+
     const { data: settings } = await supabaseAdmin
       .from('app_settings')
       .select('retention_days')
@@ -74,6 +86,19 @@ serve(async (req) => {
         storage_path: storagePath,
         mime_type: item.mimeType,
       });
+    }
+
+    // Foto satuan (maks. 8), supaya tersimpan 7 hari dan terhitung di dashboard.
+    for (let slot = 1; slot <= 8; slot++) {
+      if (!requested.has(`still${slot}`)) continue;
+      const path = `${session.id}/still_${slot}.png`;
+      const { data: up } = await supabaseAdmin.storage.from('session-photos').createSignedUploadUrl(path);
+      if (!up) continue;
+      const { error } = await supabaseAdmin
+        .from('session_photos')
+        .insert({ session_id: session.id, slot_index: slot, still_storage_path: path });
+      if (error) console.error('session_photos', error.message);
+      else signedUploads[`still${slot}`] = { bucket: 'session-photos', path, signedUrl: up.signedUrl, token: up.token };
     }
 
     return new Response(
